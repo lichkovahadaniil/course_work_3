@@ -1,0 +1,93 @@
+"""Environment and experiment defaults from SPECIFICATION.md."""
+
+from dataclasses import dataclass, replace
+from itertools import product
+from typing import Iterator, Literal
+
+
+ChannelMode = Literal["closed", "open"]
+MOVE_OFFSETS = ((0, 0), (0, -1), (0, 1), (-1, 0), (1, 0))
+MOVE_COUNT = len(MOVE_OFFSETS)
+MESSAGE_COUNT = 8
+SELF_FEATURES = MOVE_COUNT + MESSAGE_COUNT
+MESSAGE_FEATURES = MESSAGE_COUNT + 3
+VISION_CHANNELS = 4
+
+
+@dataclass(frozen=True)
+class EnvConfig:
+    batch_size: int = 32
+    grid_size: int = 15
+    n_prey: int = 6
+    n_pred: int = 3
+    n_food_patches: int = 2
+    max_steps: int = 300
+    prey_vision: int = 3
+    pred_vision: int = 4
+    sound_radius: float = 10.0
+    max_messages: int = 8
+    channel_mode: ChannelMode = "open"
+    c_signal: float = 0.0
+    initial_prey_energy: float = 1.0
+    prey_food_reward: float = 1.0
+    prey_alive_reward: float = 0.01
+    prey_caught_penalty: float = -2.0
+    prey_own_reward_weight: float = 0.8
+    predator_catch_reward: float = 3.0
+    predator_step_reward: float = -0.01
+    seed: int = 0
+    device: str = "cuda"
+
+    @property
+    def n_agents(self) -> int:
+        return self.n_prey + self.n_pred
+
+    def __post_init__(self) -> None:
+        if self.batch_size < 1 or self.n_prey < 2 or self.n_pred < 1:
+            raise ValueError("Need a positive batch and at least two prey and one predator")
+        if self.grid_size < 2 or self.n_food_patches < 1 or self.max_steps < 1:
+            raise ValueError("Invalid map size, food patch count, or episode length")
+        if not 1 <= self.max_messages < self.n_agents:
+            raise ValueError("max_messages must be between 1 and n_agents - 1")
+        if min(self.prey_vision, self.pred_vision) < 0 or self.sound_radius <= 0:
+            raise ValueError("Invalid vision or sound radius")
+        if self.channel_mode not in ("open", "closed") or self.c_signal < 0:
+            raise ValueError("Invalid channel mode or signal cost")
+        if not 0 <= self.prey_own_reward_weight <= 1:
+            raise ValueError("prey_own_reward_weight must be in [0, 1]")
+        # A blocked cell can cover at most four candidate 2x2 anchors.
+        blocked_cells = self.n_agents + 4 * (self.n_food_patches - 1)
+        if (self.grid_size - 1) ** 2 <= 4 * blocked_cells:
+            raise ValueError("Map is too small to guarantee free anchors for food respawns")
+
+
+@dataclass(frozen=True)
+class PPOConfig:
+    lr: float = 3e-4
+    gamma: float = 0.99
+    gae_lambda: float = 0.95
+    clip_eps: float = 0.2
+    rollout_steps: int = 128
+    sequence_length: int = 16
+    ppo_epochs: int = 4
+    minibatches: int = 4
+    ent_coef_move: float = 0.01
+    ent_coef_msg: float = 0.02
+    max_grad_norm: float = 0.5
+    value_coef: float = 0.5
+    use_attention: bool = True
+
+    def __post_init__(self) -> None:
+        if min(self.rollout_steps, self.sequence_length, self.ppo_epochs, self.minibatches) < 1:
+            raise ValueError("Rollout, sequence, epoch and minibatch sizes must be positive")
+        if self.rollout_steps % self.sequence_length != 0:
+            raise ValueError("rollout_steps must be divisible by sequence_length")
+
+
+def experiment_presets() -> Iterator[tuple[EnvConfig, PPOConfig]]:
+    for channel, cost, attention in product(
+        ("closed", "open"), (0.0, 0.02, 0.1), (False, True)
+    ):
+        yield replace(EnvConfig(), channel_mode=channel, c_signal=cost), PPOConfig(
+            use_attention=attention
+        )
