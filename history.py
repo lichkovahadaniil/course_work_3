@@ -18,6 +18,9 @@ def record_event(kind, status, *, path=None, details=None, run_id=None):
     if path is not None:
         relative = Path(path).resolve()
         path = relative.relative_to(ROOT) if relative.is_relative_to(ROOT) else relative
+        if path.parts and path.parts[0]=='.tmp':
+            # Diagnostic tests must not become research experiments.
+            return run_id
     event = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "run_id": run_id,

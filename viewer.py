@@ -10,7 +10,7 @@ import pickle
 import pygame as pg
 import torch
 
-from config import EnvConfig, MESSAGE_COUNT, MOVE_COUNT
+from config import research, EnvConfig, MESSAGE_COUNT, MOVE_COUNT
 from env import BatchedPredatorPreyEnv
 from eval import EvaluationChannel, INTERVENTIONS, Policies
 from history import record_event
@@ -86,7 +86,7 @@ class Simulation:
     ) -> None:
         torch.manual_seed(seed)
         self.policies = Policies(checkpoint, device) if checkpoint else None
-        base = self.policies.config if self.policies else EnvConfig(device=device)
+        base = self.policies.config if self.policies else research(device=device,stage="joint")
         routing = mode if mode in ("open", "closed") else base.channel_mode
         self.config = replace(base, batch_size=1, seed=seed, channel_mode=routing)
         self.env = BatchedPredatorPreyEnv(self.config, trace_messages=True)
@@ -104,6 +104,7 @@ class Simulation:
 
     def _begin_episode(self) -> None:
         self.episode += 1
+        self.selected = self.helped = self.starved = self.wolf_dead = 0
         self.step = self.catches = self.eaten = 0
         self.last_sent = torch.zeros((1, self.config.n_agents), dtype=torch.long, device=self.device)
         self.counts = torch.zeros((2, MESSAGE_COUNT), dtype=torch.long, device=self.device)
@@ -147,13 +148,14 @@ class Simulation:
             move, msg = self.policies.act(obs)
         else:
             move = torch.randint(MOVE_COUNT, self.last_sent.shape, device=self.device, generator=self.act_rng)
-            msg = torch.randint(MESSAGE_COUNT, self.last_sent.shape, device=self.device, generator=self.act_rng)
+            msg = torch.randint(self.config.symbols, self.last_sent.shape, device=self.device, generator=self.act_rng)
 
         self.emitters = self.env.positions
         self.step += 1
         self.finished = self.step == self.config.max_steps
         # The environment auto-resets at the horizon. Keep the final display
         # on the last pre-move board until the next simulation tick.
+        self.env.mute_delivery = self.channel.mode == "muted"
         self.observation, _, _, info = self.env.step(move, msg)
         if not self.finished:
             self.positions = self.env.positions
@@ -164,6 +166,10 @@ class Simulation:
         totals = torch.stack((
             info.caught.sum(), info.food_eaten.sum(),
         )).tolist()
+        if info.starved is not None:
+            self.starved += int(info.starved[:,:self.config.n_prey].sum())
+            self.wolf_dead += int(info.starved[:,self.config.n_prey:].sum())
+            self.helped += int(info.helped.sum())
         self.catches += totals[0]
         self.eaten += totals[1]
         indices = torch.arange(MESSAGE_COUNT, device=self.device)
@@ -331,6 +337,13 @@ class Viewer:
         if self.state is Screen.MENU:
             self.menu_event(event)
             return
+        if event.type == pg.MOUSEBUTTONDOWN and self.sim and self.state!=Screen.MENU:
+            sim=self.sim
+            point=tuple(int(x*sim.config.grid_size/FIELD) for x in event.pos)
+            for index,xy in enumerate(sim.positions[0].tolist()):
+                if tuple(xy)==point:
+                    sim.selected=index
+            return
         if event.type != pg.KEYDOWN:
             return
         if event.key == pg.K_ESCAPE:
@@ -453,6 +466,15 @@ class Viewer:
                 name = "hare" if slot < cfg.n_prey else "wolf"
                 sprite = self._sprite(name, size)
                 self.window.blit(sprite, sprite.get_rect(center=(px, py)))
+                if cfg.version==2:
+                    left = (float(sim.env.health[0,slot])/(10*cfg.hp) if slot<cfg.n_prey
+                            else 1-int(sim.env.wolf_age[0,slot-cfg.n_prey])/cfg.wolf_limit)
+                    ybar=min(FIELD-4,py+size//2)
+                    pg.draw.rect(self.window, INK,(px-size//2,ybar,size,4))
+                    pg.draw.rect(self.window, "#6be780" if left>.3 else "#ff544c",
+                                 (px-size//2,ybar,round(size*left),3))
+                    if slot==sim.selected:
+                        pg.draw.rect(self.window,GOLD,(px-size//2,py-size//2,size,size),1)
                 symbol = symbols[slot]
                 if symbol:
                     bx = min(FIELD - 9, max(9, px + size // 3))
@@ -490,13 +512,24 @@ class Viewer:
         self.text("WOLVES", 14, (right - 70, 241), SUBTLE, "topright")
         self.text("HARES", 14, (right, 241), SUBTLE, "topright")
         hare, wolf = sim.counts.tolist()
-        for symbol in range(1, MESSAGE_COUNT):
+        for symbol in range(1, sim.config.symbols):
             y = 264 + (symbol - 1) * 22
             pg.draw.rect(self.window, SIGNALS[symbol], (x, y, 17, 16))
             self.text(symbol, 12, (x + 8, y + 8), INK, "center")
             self.text(wolf[symbol], 14, (right - 70, y), TEXT, "topright")
             self.text(hare[symbol], 14, (right, y), TEXT, "topright")
         pg.draw.line(self.window, BORDER, (x, 425), (right, 425), 2)
+        cfg = sim.config
+        if cfg.version==2 and cfg.symbols<=3:
+            a = sim.selected
+            if a<cfg.n_prey:
+                age=int(sim.env.age[0,a])
+                value=f"HP {float(sim.env.health[0,a])/10:g}  " + (f"Full {cfg.satiety-age}" if age<cfg.satiety else f"Hungry {age-cfg.satiety}")
+            else:
+                value=f"Hunt {cfg.wolf_limit-int(sim.env.wolf_age[0,a-cfg.n_prey])} left"
+            for i,line in enumerate((f"Starved H/W: {sim.starved}/{sim.wolf_dead}",f"Matched calls: {sim.helped}",
+                                     f"#{a+1}  {value}",f"Trained: {sim.policies.config.channel_mode if sim.policies else 'random'}")):
+                self.text(line,14,(x,322+i*23),GOLD if i==2 else TEXT)
         shortcuts = (
             ("SPACE", "Pause / resume"), ("RIGHT", "Step while paused"),
             ("UP / DOWN", "Speed"), ("M", "Channel intervention"),
@@ -518,6 +551,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", default="cpu", help="torch device for inference (default: cpu)")
     parser.add_argument("--seed", type=int, default=1729)
+    parser.add_argument("--checkpoint",type=Path)
+    parser.add_argument("--mode", choices=MENU_MODES)
+    parser.add_argument("--name", default="")
     args = parser.parse_args()
     if torch.device(args.device).type == "cpu":
         torch.set_num_threads(1)
@@ -527,6 +563,14 @@ def main() -> None:
         window = pg.display.set_mode((WIDTH, HEIGHT))
         pg.display.set_caption("Wolves & Hares: EMCOM 8-BIT")
         viewer = Viewer(window, args.device, args.seed)
+        if args.mode:
+            if args.checkpoint:
+                viewer.checkpoint_index=viewer.checkpoints.index(args.checkpoint.resolve())
+            viewer.mode_index=MENU_MODES.index(args.mode)
+            viewer.simulation_name=args.name
+            viewer.start()
+            if viewer.error:
+                raise RuntimeError(viewer.error)
         clock = pg.time.Clock()
         while viewer.running:
             elapsed = clock.tick(60) / 1000

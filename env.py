@@ -28,6 +28,8 @@ class StepInfo:
     predator_catches: Tensor
     food_eaten: Tensor
     rnn_reset: Tensor
+    starved: Tensor | None = None
+    helped: Tensor | None = None
 
 
 class BatchedPredatorPreyEnv:
@@ -46,13 +48,15 @@ class BatchedPredatorPreyEnv:
             raise RuntimeError("CUDA is unavailable. Use a CUDA build of PyTorch.")
         self.generator = torch.Generator(device=self.device).manual_seed(config.seed)
         self.channel_mode = config.channel_mode
+        self.listen = self.broadcast = True
+        self.mute_delivery = False
         self.trace_messages = trace_messages
         self.message_senders: Tensor | None = None
         self.elapsed_steps = 0
         self._cells = config.grid_size**2
         self._moves = self._tensor(MOVE_OFFSETS)
         self._move_one_hot = torch.eye(MOVE_COUNT, device=self.device, dtype=torch.float32)
-        self._msg_one_hot = torch.eye(MESSAGE_COUNT, device=self.device, dtype=torch.float32)
+        self._msg_one_hot = torch.eye(config.symbols, device=self.device, dtype=torch.float32)
         self._vision_offsets = (
             self._offsets(config.prey_vision),
             self._offsets(config.pred_vision),
@@ -122,6 +126,8 @@ class BatchedPredatorPreyEnv:
             scores = self._random_scores(self._anchor_cells.size(0)).masked_fill(~free, -1.0)
             new_cells = self._anchor_cells[scores.argmax(dim=1)]
             replacing = empty[:, patch, None]
+            if self.config.version == 2:
+                self.food_generation[:, patch] += replacing[:, 0]
             self.food_cells[:, patch] = torch.where(replacing, new_cells, self.food_cells[:, patch])
             self.food_alive[:, patch] |= replacing
             empty[:, patch] = False
@@ -134,6 +140,10 @@ class BatchedPredatorPreyEnv:
             (cfg.batch_size, cfg.n_food_patches, 4), device=self.device, dtype=torch.long
         )
         self.food_alive = torch.zeros_like(self.food_cells, dtype=torch.bool)
+        if cfg.version == 2:
+            self.food_generation = torch.zeros(
+                (cfg.batch_size, cfg.n_food_patches), device=self.device, dtype=torch.long
+            )
         self._prev_move = torch.zeros_like(cells)
         self._prev_msg = torch.zeros_like(cells)
         self.prey_energy = torch.full(
@@ -142,6 +152,15 @@ class BatchedPredatorPreyEnv:
         )
         self.elapsed_steps = 0
         self._refresh_food()
+        if cfg.version == 2:
+            self.age = torch.randint(cfg.satiety+1, (cfg.batch_size,cfg.n_prey),
+                                     generator=self.generator,device=self.device)
+            self.health = torch.full_like(self.age,cfg.hp*10)
+            self.wolf_age = torch.zeros_like(cells[:,cfg.n_prey:])
+            self.just_born = torch.zeros_like(cells,dtype=torch.bool)
+            self.ttl = torch.zeros((*self.age.shape,cfg.n_food_patches),device=self.device,dtype=torch.long)
+            self.owner = torch.zeros_like(self.ttl)
+            self.paid = torch.zeros_like(self.ttl,dtype=torch.bool)
 
     @torch.no_grad()
     def reset(self, seed: int | None = None) -> Observation:
@@ -166,6 +185,14 @@ class BatchedPredatorPreyEnv:
         distance_sq = relative.square().sum(dim=-1)
         symbols = sent[:, self._others]
         valid = (symbols != 0) & (distance_sq <= cfg.sound_radius**2)
+        if cfg.muted:
+            valid.zero_()
+        if cfg.version == 2:
+            valid &= ~self.just_born[..., None]
+            if not self.listen:
+                valid[:, cfg.n_prey:] &= self._same_species[cfg.n_prey:]
+            if not self.broadcast or cfg.stage == "listen":
+                valid[:, :cfg.n_prey] &= self._same_species[:cfg.n_prey]
         if self.channel_mode == "closed":
             valid = valid & self._same_species
         sender_slots = self._others.expand(cfg.batch_size, -1, -1)
@@ -187,6 +214,7 @@ class BatchedPredatorPreyEnv:
         return features.masked_fill(~valid[..., None], 0.0), valid
 
     def _observe(self, send_positions: Tensor, sent: Tensor) -> Observation:
+        self.origin = send_positions
         split = self.config.n_prey
         cells = self._ids(self.positions)
         food = self._occupied(self.food_cells.flatten(1), self.food_alive.flatten(1))
@@ -196,6 +224,15 @@ class BatchedPredatorPreyEnv:
         state = torch.cat(
             (self._move_one_hot[self._prev_move], self._msg_one_hot[self._prev_msg]), dim=-1
         )
+        if self.config.version == 2:
+            c = self.config
+            hunger = (self.age-c.satiety).clamp_min(0)
+            prey_state = torch.stack((self.health/(10*c.hp),
+                                      (c.satiety-self.age).clamp_min(0)/max(c.satiety,1),
+                                      (hunger/(1+hunger))), -1)
+            left = 1-self.wolf_age/c.wolf_limit
+            wolf_state = torch.stack((left, left*0, 1-left), -1)
+            state = torch.cat((state,torch.cat((prey_state,wolf_state),1)), -1)
         messages, mask = self._messages(send_positions, sent)
         prey = SpeciesObservation(
             self._vision(self.positions[:, :split], self._vision_offsets[0], layers),
@@ -220,6 +257,8 @@ class BatchedPredatorPreyEnv:
             ):
                 raise ValueError(f"Expected {shape} long actions on {self.positions.device}")
 
+        if cfg.version == 2:
+            return self._research_step(move,msg)
         send_positions = self.positions
         moved = (self.positions + self._moves[move]).clamp(0, cfg.grid_size - 1)
         cells = self._ids(moved)
@@ -277,3 +316,110 @@ class BatchedPredatorPreyEnv:
         return observation, reward, terminated, StepInfo(
             caught, predator_catches, food_eaten, rnn_reset
         )
+
+    def _distance_to_food(self, pos):
+        delta = self._xy(self.food_cells)[:, None] - pos[:, :, None, None]
+        return delta.abs().amax(-1).masked_fill(~self.food_alive[:, None], self.config.grid_size+1).amin(-1)
+
+    def _research_step(self, move, msg):
+        c = self.config
+        n = c.n_prey
+        origin = self.positions
+        hungry = self.age >= c.satiety
+        near = self._distance_to_food(origin[:, :n])
+        closest, patch = near.min(-1)
+        calling = (~hungry & (msg[:, :n] != 0)
+                   & (closest <= min(c.invite_radius,c.prey_vision)))
+        moved = (origin + self._moves[move]).clamp(0,c.grid_size-1)
+        cells = self._ids(moved)
+        collision = cells[:, :n, None] == cells[:, None, n:]
+        caught = collision.any(2)
+        catches = (collision & (collision.cumsum(2)==1)).sum(1)
+        matches = ((cells[:, :n,None,None] == self.food_cells[:,None])
+                   & self.food_alive[:,None] & (hungry & ~caught)[...,None,None])
+        claims = matches & (matches.cumsum(1)==1)
+        ate_patch = claims.any(-1)
+        ate = ate_patch.any(-1)
+        self.food_alive &= ~claims.any(1)
+        replaced = ~self.food_alive.any(-1)
+        self.age = (self.age+1).masked_fill(ate,0)
+        k = (self.age-c.satiety).clamp_min(0)
+        self.health = c.hp*10 - c.damage*k - c.increment*k*(k-1)//2
+        self.wolf_age = (self.wolf_age+1).masked_fill(catches>0,0)
+        starved = torch.cat(((self.health<=0) & ~caught,self.wolf_age>=c.wolf_limit),1)
+        dead = starved.clone()
+        dead[:, :n] |= caught
+        lost = dead[:, :n]
+        # Slots are (listener, patch). A patch only loses carrots within a
+        # generation. Invalidate all references before replacing its footprint.
+        valid = (self.ttl>0) & ~lost.gather(1,self.owner.flatten(1)).view_as(self.ttl)
+        credited = valid & ate_patch & ~self.paid.gather(1,self.owner)
+        hits = torch.zeros_like(self.ttl).scatter_add_(1,self.owner,credited.long())
+        helped = hits.gt(0).sum(-1)
+        self.paid |= hits>0
+        self.ttl = (self.ttl-1).clamp_min(0).masked_fill(
+            ~valid | (lost | ate)[...,None] | self.paid.gather(1,self.owner) | replaced[:,None],0)
+        self.paid &= ~(replaced[:,None] | lost[...,None])
+
+        reward = torch.cat((
+            ate*c.prey_food_reward + helped*c.help_reward + ~lost*c.prey_alive_reward
+            + caught*c.prey_caught_penalty,
+            catches*c.predator_catch_reward + c.predator_step_reward),1)
+        reward += starved*c.starvation - (msg!=0)*c.c_signal
+        self.elapsed_steps += 1
+        end = self.elapsed_steps == c.max_steps
+        done = torch.full((c.batch_size,),end,device=self.device,dtype=torch.bool)
+        if end:
+            self._reset_state()
+            obs = self._observe(self.positions,self._prev_msg)
+            reset = torch.ones_like(dead)
+        else:
+            reset = self.just_born = dead
+            self.age.masked_fill_(lost,0)
+            self.health.masked_fill_(lost,c.hp*10)
+            self.wolf_age.masked_fill_(dead[:,n:],0)
+            blocked = (self._occupied(cells,~dead)
+                       | self._occupied(self.food_cells.flatten(1),self.food_alive.flatten(1)))
+            spawn = self._sample_cells(blocked,c.n_agents)
+            self.positions = self._xy(torch.where(dead,spawn,cells))
+            self._prev_move = move.masked_fill(dead,0)
+            self._prev_msg = msg.masked_fill(dead,0)
+            self._refresh_food()
+            obs = self._observe(origin,self._prev_msg)
+            # Recover sender IDs from the same slots that delivered the packet.
+            heard = torch.zeros_like(dead[:,None,:].expand(-1,n,-1)).scatter_(
+                2,self._others[:n].expand(c.batch_size,-1,-1),obs.prey.msg_mask)
+            unseen = self._distance_to_food(self.positions[:,:n]) > c.prey_vision
+            active = (calling & ~lost)[...,None] & ~self.paid
+            active &= patch[...,None] == torch.arange(c.n_food_patches,device=self.device)
+            if self.mute_delivery:
+                heard.zero_()
+            eligible = heard[:,:,:n,None] & active[:,None]
+            found, sender = eligible.long().max(2)
+            new = ((self.ttl==0) & found.bool() & unseen & ~replaced[:,None]
+                   & (self.age>=c.satiety)[...,None] & ~ate[...,None])
+            self.owner = torch.where(new,sender,self.owner)
+            self.ttl.masked_fill_(new,c.invite_window)
+        return obs,reward,done,StepInfo(caught,catches,ate.long(),reset,starved,helped)
+
+
+def stage_actions(config, obs, move, msg):
+    """Scripted wolf pursues nearest visible prey, otherwise walks randomly."""
+    if config.version != 2:
+        return move, msg
+    n = config.n_prey
+    if config.stage == "chase":
+        r = config.pred_vision
+        side = 2*r+1
+        prey = obs.predator.vision[:,:,2].flatten(2).bool()
+        index = torch.arange(side*side,device=move.device)
+        cost = (index%side-r).abs() + (index//side-r).abs()
+        target = cost.expand_as(prey).masked_fill(~prey,side+1).argmin(-1)
+        dx, dy = target%side-r, target//side-r
+        pursue = torch.where(dx.abs()>dy.abs(),3+(dx>0).long(),1+(dy>0).long())
+        move[:,n:] = torch.where(prey.any(-1),pursue,torch.randint_like(target,1,5))
+    if config.stage in ("chase","listen"):
+        msg[:,n:] = 0
+    if config.muted:
+        msg.zero_()
+    return move,msg

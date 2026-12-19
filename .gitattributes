@@ -1,0 +1,2 @@
+# Preserve the exact training-source bytes recorded by code.json.
+runs/**/source/*.py -text whitespace=-blank-at-eof,cr-at-eol

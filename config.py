@@ -1,6 +1,7 @@
 """Environment and experiment defaults from SPECIFICATION.md."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, replace, fields
+import math
 from itertools import product
 from typing import Iterator, Literal
 
@@ -38,11 +39,47 @@ class EnvConfig:
     seed: int = 0
     device: str = "cuda"
 
+    version: int = 1
+    symbols: int = 8
+    hp: int = 100
+    satiety: int = 10
+    damage: int = 10  # tenths of HP
+    increment: int = 1
+    wolf_limit: int = 20
+    starvation: float = -5.
+    help_reward: float = 2.
+    invite_radius: int = 2
+    invite_window: int = 15
+    stage: str = "joint"  # chase / listen / lure / joint
+    muted: bool = False
+    hidden_size: int = 128
+
+    @property
+    def state_size(self):
+        return MOVE_COUNT + self.symbols + 3 * (self.version == 2)
+
     @property
     def n_agents(self) -> int:
         return self.n_prey + self.n_pred
 
     def __post_init__(self) -> None:
+        for field in fields(self):
+            value = getattr(self,field.name)
+            if isinstance(value,float) and not math.isfinite(value):
+                raise ValueError(f"{field.name} must be finite")
+            if isinstance(field.default,int) and not isinstance(field.default,bool) and type(value) is not int:
+                raise ValueError(f"{field.name} must be an integer")
+        if self.version not in (1, 2) or self.stage not in ('chase','listen','lure','joint'):
+            raise ValueError('Invalid version or stage')
+        if self.hidden_size<1:
+            raise ValueError('GRU hidden size must be positive')
+        if self.version == 2:
+            if min(self.hp,self.damage,self.wolf_limit,self.invite_window,self.prey_vision,self.pred_vision)<1 or min(self.satiety,self.increment,self.invite_radius)<0:
+                raise ValueError('Invalid hunger, vision or invitation settings')
+            if not 3 <= self.symbols <= 8 or self.max_messages != self.n_agents-1:
+                raise ValueError('Use 3..8 symbols and one slot per other agent')
+        elif self.symbols != 8:
+            raise ValueError('Version 1 requires eight symbols')
         if self.batch_size < 1 or self.n_prey < 2 or self.n_pred < 1:
             raise ValueError("Need a positive batch and at least two prey and one predator")
         if self.grid_size < 2 or self.n_food_patches < 1 or self.max_steps < 1:
@@ -78,6 +115,16 @@ class PPOConfig:
     use_attention: bool = True
 
     def __post_init__(self) -> None:
+        for field in fields(self):
+            value=getattr(self,field.name)
+            if isinstance(value,float) and not math.isfinite(value):
+                raise ValueError(f"{field.name} must be finite")
+            if isinstance(field.default,int) and not isinstance(field.default,bool) and type(value) is not int:
+                raise ValueError(f"{field.name} must be an integer")
+        if self.lr<=0 or not 0<=self.gamma<=1 or not 0<=self.gae_lambda<=1 or not 0<self.clip_eps<1:
+            raise ValueError('Invalid learning rate, discount, GAE or clipping interval')
+        if min(self.ent_coef_move,self.ent_coef_msg,self.value_coef)<0 or self.max_grad_norm<=0:
+            raise ValueError('Loss coefficients must be nonnegative and gradient norm positive')
         if min(self.rollout_steps, self.sequence_length, self.ppo_epochs, self.minibatches) < 1:
             raise ValueError("Rollout, sequence, epoch and minibatch sizes must be positive")
         if self.rollout_steps % self.sequence_length != 0:
@@ -91,3 +138,12 @@ def experiment_presets() -> Iterator[tuple[EnvConfig, PPOConfig]]:
         yield replace(EnvConfig(), channel_mode=channel, c_signal=cost), PPOConfig(
             use_attention=attention
         )
+
+
+def research(**overrides):
+    params = dict(version=2, symbols=3, n_pred=1, max_steps=600, seed=42,
+                  channel_mode="closed", stage="chase", prey_caught_penalty=-5.,
+                  prey_own_reward_weight=1.)
+    params.update(overrides)
+    params['max_messages'] = params.get('n_prey',6)+params['n_pred']-1
+    return EnvConfig(**params)

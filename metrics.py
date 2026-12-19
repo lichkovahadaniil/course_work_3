@@ -85,15 +85,55 @@ def identify_symbol(symbols, event, minimum_support: int) -> dict:
     }
 
 
+def context_probe(symbols,food,predator,train,test):
+    """Decode four mutually exclusive contexts on held-out episodes."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import f1_score
+    context=food.astype(np.int64)+2*predator.astype(np.int64)
+    counts=joint_counts(symbols[train],context[train],MESSAGE_COUNT,4)
+    codes,classes=np.nonzero(counts)
+    vocabulary=np.eye(MESSAGE_COUNT)
+    if len(np.unique(classes))>1:
+        frequencies=counts.sum(0)
+        weights=counts[codes,classes]/frequencies[classes]
+        # Scale weights to the number of represented observations.
+        weights*=counts.sum()/weights.sum()
+        model=LogisticRegression(max_iter=300)
+        model.fit(vocabulary[codes],classes,sample_weight=weights)
+        prediction=model.predict(vocabulary)[symbols[test]]
+    else:
+        prediction=np.full_like(context[test],counts.sum(0).argmax())
+    truth=context[test]
+    test_counts=joint_counts(symbols[test],truth,MESSAGE_COUNT,4)
+    return dict(contexts=['neither','food_only','predator_only','both'],
+                macro_f1=float(f1_score(truth.ravel(),prediction.ravel(),labels=[0,1,2,3],
+                                       average='macro',zero_division=0)),
+                mi_bits=mutual_information(symbols[test],truth,MESSAGE_COUNT,4),
+                held_out_counts=test_counts.tolist())
+
+
 def task_metrics(data: dict[str, np.ndarray]) -> dict:
     caught = data["caught"]
     ticks = np.arange(1, caught.shape[1] + 1)[None, :, None]
-    latest = np.maximum.accumulate(np.where(caught, ticks, 0), axis=1)
+    extra = {}
+    died = caught
+    if "starved" in data:
+        n = caught.shape[-1]
+        died = caught | data["starved"][...,:n]
+        extra = dict(hare_starvation=data["starved"][...,:n].sum((1,2)).mean().item(),
+                     wolf_starvation=data["starved"][...,n:].sum((1,2)).mean().item(),
+                     steps_per_death=(float((died.size/died.sum())) if died.any() else None),
+                     matched_invites=data["helped"].sum((1,2)).mean().item())
+    latest = np.maximum.accumulate(np.where(died, ticks, 0), axis=1)
     before = np.concatenate((np.zeros_like(latest[:, :1]), latest[:, :-1]), axis=1)
-    life_lengths = (ticks - before)[caught]
+    ages = ticks - before
+    life_lengths = ages[caught]
+    completed = ages[died]
     return {
         "prey_lifetime_until_capture_steps": float(life_lengths.mean()) if life_lengths.size else None,
-        "completed_lives": int(life_lengths.size),
+        "completed_lifetime_steps": float(completed.mean()) if completed.size else None,
+        **extra,
+        "completed_lives": int(died.sum()),
         "censored_lives": int((latest[:, -1] < caught.shape[1]).sum()),
         "catches_per_episode": float(caught.sum(axis=(1, 2)).mean()),
         "food_eaten_per_episode": float(data["food_eaten"].sum(axis=(1, 2)).mean()),
@@ -160,6 +200,25 @@ def communication_report(
         name: identify_symbol(normal["prey_msg"][train], normal[f"prey_{name}"][train], minimum_support)
         for name in EVENTS
     }
+    for name, marker in markers.items():
+        event = normal[f"prey_{name}"][test]
+        symbols = normal["prey_msg"][test]
+        marker["held_out_by_symbol"] = {
+            str(int(x)):dict(count=int((symbols==x).sum()), probability=float(event[symbols==x].mean()))
+            for x in np.unique(symbols)}
+        marker["base_rate"] = float(event.mean())
+        candidate = marker["symbol"]
+        selected = symbols==candidate if candidate is not None else np.zeros_like(event)
+        marker["candidate"] = candidate
+        other_active = (symbols!=0)&(symbols!=candidate)
+        marker['active_symbol_gap'] = (float(event[selected].mean()-event[other_active].mean())
+                                      if selected.any() and other_active.any() else None)
+        if selected.sum()<minimum_support or event[selected].mean()<event.mean()+.05:
+            marker["symbol"] = None
+        elif (other_active.sum()<minimum_support or marker['active_symbol_gap'] is None
+              or marker['active_symbol_gap']<.05):
+            marker['symbol']=None
+        marker['status']='supported' if marker['symbol'] is not None else 'undetermined'
     reports = {}
     for mode, data in runs.items():
         symbols = data["prey_msg"]
@@ -175,6 +234,8 @@ def communication_report(
             }
         reports[mode] = {
             "task": task_metrics(data),
+            "context_probe":context_probe(symbols,data['prey_food_visible'],
+                                          data['prey_predator_visible'],train,test),
             "emitted_prey_signals": signals,
             "cic": cic_metrics(data, n_prey),
             "mimicry": mimicry_metrics(

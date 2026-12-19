@@ -4,6 +4,7 @@ import argparse
 import csv
 from dataclasses import replace
 import json
+from hashlib import sha256
 from pathlib import Path
 from typing import Literal
 
@@ -12,7 +13,7 @@ import torch
 from torch import Tensor
 
 from config import EnvConfig, MESSAGE_COUNT, MOVE_OFFSETS
-from env import BatchedPredatorPreyEnv, Observation, SpeciesObservation
+from env import stage_actions, BatchedPredatorPreyEnv, Observation, SpeciesObservation
 from metrics import communication_report
 from models import PredatorNet, PreyNet
 from ppo import sample_action
@@ -26,12 +27,12 @@ INTERVENTIONS = ("normal", "muted", "shuffled")
 class Policies:
     def __init__(self, checkpoint: Path, device: str) -> None:
         saved = torch.load(checkpoint, map_location=device, weights_only=True)
-        if not isinstance(saved, dict) or saved.get("format_version") != 1:
+        if not isinstance(saved, dict) or saved.get("format_version") not in (1,2):
             raise ValueError("Unsupported training checkpoint format")
         self.config = replace(EnvConfig(**saved["env_config"]), device=device)
         attention = saved["ppo_config"]["use_attention"]
-        self.prey = PreyNet(self.config.prey_vision, attention).to(device).eval()
-        self.predator = PredatorNet(self.config.pred_vision, attention).to(device).eval()
+        self.prey = PreyNet(self.config.prey_vision, attention,self.config).to(device).eval()
+        self.predator = PredatorNet(self.config.pred_vision, attention,self.config).to(device).eval()
         self.prey.load_state_dict(saved["prey_model"])
         self.predator.load_state_dict(saved["predator_model"])
         self.world_steps = saved["world_steps"]
@@ -46,7 +47,7 @@ class Policies:
         pred_move, pred_msg, _, self.predator_memory = self.predator(obs.predator, self.predator_memory)
         move = torch.cat((sample_action(prey_move)[0], sample_action(pred_move)[0]), dim=1)
         msg = torch.cat((sample_action(prey_msg)[0], sample_action(pred_msg)[0]), dim=1)
-        return move, msg
+        return stage_actions(self.config,obs,move,msg)
 
     def clear_memory(self, reset: Tensor) -> None:
         prey, pred = reset.split((self.config.n_prey, self.config.n_pred), dim=1)
@@ -70,8 +71,8 @@ class EvaluationChannel:
     @staticmethod
     def _relabel(species: SpeciesObservation, slots: Tensor, replacement: Tensor) -> SpeciesObservation:
         symbols = replacement.gather(1, slots.clamp_min(0).flatten(1)).reshape_as(slots)
-        one_hot = torch.nn.functional.one_hot(symbols, MESSAGE_COUNT).to(species.messages.dtype)
-        messages = torch.cat((one_hot, species.messages[..., MESSAGE_COUNT:]), dim=-1)
+        one_hot = torch.nn.functional.one_hot(symbols, species.messages.size(-1)-3).to(species.messages.dtype)
+        messages = torch.cat((one_hot, species.messages[..., -3:]), dim=-1)
         return replace(species, messages=messages.masked_fill(~species.msg_mask[..., None], 0.0))
 
     def remember(self, last_sent: Tensor) -> None:
@@ -82,6 +83,12 @@ class EvaluationChannel:
     def apply(
         self, obs: Observation, senders: Tensor | None, last_sent: Tensor
     ) -> Observation:
+        if self.mode == "no_geometry":
+            def hide(species):
+                masked = species.messages.clone()
+                masked[..., -3:]=0
+                return replace(species,messages=masked)
+            return Observation(hide(obs.prey),hide(obs.predator))
         if self.mode == "normal":
             return obs
         if self.mode == "muted":
@@ -92,6 +99,7 @@ class EvaluationChannel:
         # Sample from symbols emitted on earlier ticks of the same episode.
         # If there is no history yet, draw a uniform active symbol.
         weights = torch.where(self.history.sum(1, keepdim=True) > 0, self.history, 1.0)
+        weights = weights[:,:obs.prey.messages.size(-1)-4]
         cdf = weights.cumsum(dim=1)
         draw = torch.rand(last_sent.shape, device=last_sent.device, generator=self.rng)
         draw *= cdf[:, -1:]
@@ -104,7 +112,7 @@ class EvaluationChannel:
 
 def packet_symbols(obs: Observation) -> Tensor:
     return torch.cat([
-        species.messages[..., :MESSAGE_COUNT].argmax(dim=-1).masked_fill(~species.msg_mask, 0)
+        species.messages[..., :-3].argmax(dim=-1).masked_fill(~species.msg_mask, 0)
         for species in (obs.prey, obs.predator)
     ], dim=1)
 
@@ -115,9 +123,11 @@ def collect_episodes(
 ) -> dict[str, np.ndarray]:
     torch.manual_seed(config.seed)
     env = BatchedPredatorPreyEnv(config, trace_messages=True)
+    env.listen = mode != "no_listen"
+    env.broadcast = mode != "no_broadcast"
     raw = env.reset(seed=config.seed)
     policies.reset_memory(config.batch_size)
-    channel = EvaluationChannel(mode, config.batch_size, env.positions.device, config.seed)
+    channel = EvaluationChannel("normal" if mode in ("no_listen","no_broadcast") else mode, config.batch_size, env.positions.device, config.seed)
     last_sent = torch.zeros((config.batch_size, config.n_agents), dtype=torch.long, device=env.device)
     batch = torch.arange(config.batch_size, device=env.device)[:, None, None]
     moves = torch.tensor(MOVE_OFFSETS, device=env.device)
@@ -131,7 +141,7 @@ def collect_episodes(
         prey_pos = env.positions[:, :n_prey]
         pred_pos = env.positions[:, n_prey:]
         near = (pred_pos[:, :, None] - prey_pos[:, None, :]).square().sum(dim=-1)
-        tx_pos = env.positions[batch, senders[:, :n_prey].clamp_min(0)]
+        tx_pos = env.origin[batch, senders[:, :n_prey].clamp_min(0)]
         next_prey = (prey_pos + moves[move[:, :n_prey]]).clamp(0, config.grid_size - 1)
         toward = ((tx_pos - next_prey[:, :, None]).square().sum(dim=-1)
                   < (tx_pos - prey_pos[:, :, None]).square().sum(dim=-1))
@@ -148,7 +158,10 @@ def collect_episodes(
             "move": move.to(torch.int8),
             "moved_toward_sender": toward,
         }
+        env.mute_delivery = mode == "muted"
         raw, _, _, info = env.step(move, msg)
+        if info.starved is not None:
+            record.update(starved=info.starved, helped=info.helped)
         record["caught"] = info.caught
         record["food_eaten"] = info.food_eaten
         for name, value in record.items():
@@ -164,7 +177,10 @@ def evaluate(
     minimum_support: int,
 ) -> dict:
     runs = {}
-    for mode in INTERVENTIONS:
+    modes = INTERVENTIONS + (("no_geometry",) if policies.config.version==2 else ())
+    if policies.config.version==2 and channel_mode=="open":
+        modes += ("no_listen","no_broadcast")
+    for mode in modes:
         parts = []
         for offset in range(0, episodes, batch_size):
             config = replace(
@@ -176,10 +192,20 @@ def evaluate(
         print(f"{mode}: {episodes} episodes completed", flush=True)
     report = communication_report(runs, seed, policies.config.n_prey, minimum_support)
     return {
+        "evaluation_version": 2,
+        "interpretation": {
+            "cic": "Packet/action mutual information is observational. Use paired effects for causal response.",
+            "hunger": "Hunger groups are observed states. Raw group contrasts may differ in distance and context.",
+            "marker_minimum_lift": 0.05,
+        },
         "checkpoint_world_steps": policies.world_steps,
         "episodes_per_mode": episodes,
         "episode_outcomes": {
             mode: {
+                **({"hare_starvation":data["starved"][...,:policies.config.n_prey].sum((1,2)).tolist(),
+                    "wolf_starvation":data["starved"][...,policies.config.n_prey:].sum((1,2)).tolist(),
+                    "helped":data["helped"].sum((1,2)).tolist()}
+                   if "starved" in data else {}),
                 "catches": data["caught"].sum(axis=(1, 2)).tolist(),
                 "food_eaten": data["food_eaten"].sum(axis=(1, 2)).tolist(),
                 "prey_signal_rate": (data["prey_msg"] != 0).mean(axis=(1, 2)).tolist(),
@@ -213,6 +239,9 @@ def write_report(report: dict, directory: Path) -> None:
         writer.writerow(("mode", "metric", "value"))
         for mode, results in report["modes"].items():
             writer.writerows((mode, metric, value) for metric, value in flatten(results))
+        writer.writerows(("paired", metric, value) for metric,value in flatten(report.get("paired",{})))
+        writer.writerows(("hunger_adjusted", metric, value)
+                         for metric,value in flatten(report.get("hunger_distance_adjusted",{})))
         writer.writerows(("comparison", metric, value) for metric, value in flatten(report["comparisons"]))
         writer.writerows(("normal_marker", metric, value)
                          for metric, value in flatten(report["normal_channel_markers"]))
@@ -234,6 +263,8 @@ def main() -> None:
     directory = args.output or args.checkpoint.parent.parent / "evaluation"
     if directory.exists():
         parser.error(f"Output directory already exists: {directory}")
+    if args.device=="cpu":
+        torch.set_num_threads(1)
     with track_run("evaluation", directory, {
         "checkpoint": str(args.checkpoint), "episodes": args.episodes,
         "batch_size": args.batch_size, "seed": args.seed,
@@ -244,7 +275,30 @@ def main() -> None:
         channel_mode = args.channel_mode or policies.config.channel_mode
         report = evaluate(policies, args.episodes, args.batch_size, args.seed, channel_mode,
                           args.minimum_symbol_support)
+        report['checkpoint_sha256']=sha256(args.checkpoint.read_bytes()).hexdigest()
+        report['evaluation_code']={name:sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+                                   for name in ('eval.py','metrics.py','trust.py','env.py')}
+        if policies.config.version==2:
+            from trust import paired
+            from trust import summarize_samples, distance_standardized
+            samples = []
+            for offset in range(0,args.episodes,args.batch_size):
+                config = replace(policies.config,channel_mode=channel_mode,
+                                 seed=args.seed+offset,batch_size=min(args.batch_size,args.episodes-offset))
+                _,part = paired(policies,config,return_samples=True)
+                part[:,0] += offset
+                samples.append(part)
+            paired_samples = np.concatenate(samples)
+            report["paired"] = summarize_samples(paired_samples,args.episodes,policies.config.symbols)
+            report["hunger_distance_adjusted"] = distance_standardized(
+                paired_samples,policies.config.symbols,args.episodes)
         write_report(report, directory)
+        if policies.config.version==2:
+            columns=['episode','valid','kind','hunger_group','symbol','distance_squared']
+            columns += [f'{variant}_{outcome}' for variant in ('deleted','swapped','original')
+                        for outcome in ('approach','distance3','capture10','target_food15')]
+            columns += ['other_packets','predator_visible']
+            np.savez_compressed(directory/"paired_samples.npz",samples=paired_samples,columns=columns)
         result.update({
             "checkpoint_world_steps": report["checkpoint_world_steps"],
             "episodes_per_mode": report["episodes_per_mode"],

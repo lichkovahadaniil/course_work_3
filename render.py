@@ -96,6 +96,7 @@ def episode_frames(policies, config, mode, steps, stride):
             ]
             yield draw_board(positions, food, msg[0].tolist(), config.grid_size,
                              tick + 1, catches, eaten, config.channel_mode, mode)
+        env.mute_delivery = mode == "muted"
         obs, _, _, info = env.step(move, msg)
         policies.clear_memory(info.rnn_reset)
         catches += info.caught.sum().item()
@@ -141,6 +142,8 @@ def main() -> None:
         parser.error("Output must be a new .gif or .mp4 file")
     if args.stride < 1 or not 1 <= args.fps <= 60 or (args.steps is not None and args.steps < 1):
         parser.error("Use positive steps and stride, and fps between 1 and 60")
+    if args.device=="cpu":
+        torch.set_num_threads(1)
     with track_run("render", args.output, {
         "checkpoint": str(args.checkpoint), "device": args.device,
         "seed": args.seed, "intervention": args.intervention,

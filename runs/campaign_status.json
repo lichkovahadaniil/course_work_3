@@ -1,0 +1,1 @@
+{"state": "completed", "seed": 42, "stages": 8, "steps_per_stage": 10027008, "total_world_steps": 80216064, "report": "RESULTS_V2.md", "evaluation_episodes": 4000}

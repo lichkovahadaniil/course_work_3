@@ -10,8 +10,11 @@ from env import SpeciesObservation
 class ActorCritic(nn.Module):
     hidden_size = 128
 
-    def __init__(self, vision_radius: int, use_attention: bool = True) -> None:
+    def __init__(self, vision_radius: int, use_attention: bool = True, config=None) -> None:
         super().__init__()
+        self.hidden_size = config.hidden_size if config else 128
+        self.state_size = config.state_size if config else SELF_FEATURES
+        symbols = config.symbols if config else MESSAGE_COUNT
         # The first convolution preserves size. The second maps 2R+1 to R.
         conv_side = vision_radius
         if conv_side < 1:
@@ -25,15 +28,15 @@ class ActorCritic(nn.Module):
             nn.Linear(32 * conv_side**2, 64),
             nn.ReLU(),
         )
-        self.message_projection = nn.Linear(MESSAGE_FEATURES, 32)
+        self.message_projection = nn.Linear(symbols + 3, 32)
         self.use_attention = use_attention
         if use_attention:
-            self.query_projection = nn.Linear(64 + SELF_FEATURES, 32)
+            self.query_projection = nn.Linear(64 + self.state_size, 32)
             self.attention = nn.MultiheadAttention(32, 2, batch_first=True)
-        self.core = nn.Sequential(nn.Linear(64 + 32 + SELF_FEATURES, self.hidden_size), nn.ReLU())
+        self.core = nn.Sequential(nn.Linear(64 + 32 + self.state_size, self.hidden_size), nn.ReLU())
         self.gru = nn.GRU(self.hidden_size, self.hidden_size)
         self.move_head = nn.Linear(self.hidden_size, MOVE_COUNT)
-        self.msg_head = nn.Linear(self.hidden_size, MESSAGE_COUNT)
+        self.msg_head = nn.Linear(self.hidden_size, symbols)
         self.value_head = nn.Linear(self.hidden_size, 1)
         for head in (self.move_head, self.msg_head):
             nn.init.orthogonal_(head.weight, gain=0.01)
@@ -46,7 +49,7 @@ class ActorCritic(nn.Module):
         vision = observation.vision
         leading = vision.shape[:-3]
         vision_features = self.vision_encoder(vision.reshape(-1, *vision.shape[-3:]))
-        own_state = observation.self_state.reshape(-1, SELF_FEATURES)
+        own_state = observation.self_state.reshape(-1, self.state_size)
         messages = observation.messages.reshape(-1, *observation.messages.shape[-2:])
         mask = observation.msg_mask.reshape(-1, messages.size(1))
         projection = self.message_projection(messages)
@@ -127,10 +130,10 @@ class ActorCritic(nn.Module):
 
 
 class PreyNet(ActorCritic):
-    def __init__(self, vision_radius: int = 3, use_attention: bool = True) -> None:
-        super().__init__(vision_radius, use_attention)
+    def __init__(self, vision_radius: int = 3, use_attention: bool = True, config=None) -> None:
+        super().__init__(vision_radius, use_attention, config)
 
 
 class PredatorNet(ActorCritic):
-    def __init__(self, vision_radius: int = 4, use_attention: bool = True) -> None:
-        super().__init__(vision_radius, use_attention)
+    def __init__(self, vision_radius: int = 4, use_attention: bool = True, config=None) -> None:
+        super().__init__(vision_radius, use_attention, config)
