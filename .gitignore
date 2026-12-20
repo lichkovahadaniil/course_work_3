@@ -5,3 +5,4 @@ runs/
 experiment_history.jsonl
 .venv/
 .env
+archives/

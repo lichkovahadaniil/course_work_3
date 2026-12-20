@@ -1,0 +1,157 @@
+{
+  "checkpoint": "C:\\course_work_3\\runs\\prey_gap_feedback_seed42\\checkpoints\\latest.pt",
+  "checkpoint_world_steps": 10027008,
+  "scenario": "information_gap_blind_urgent",
+  "rotated_holdout": true,
+  "evaluation_seed": 1729,
+  "episodes": 512,
+  "horizon": 15,
+  "caveat": "Same random initialization; trajectories diverge after interventions. Intervals describe episodes of one trained model, not training seeds. All-zero differences use an exact conservative bound based on each metric range.",
+  "modes": {
+    "normal": {
+      "initial_patch_eaten": 0.025390625,
+      "listener_ate": 0.025390625,
+      "listener_starved": 0.974609375,
+      "steps_to_initial_patch_censored": 15.767578125,
+      "audible_ticks": 12.603515625
+    },
+    "muted": {
+      "initial_patch_eaten": 0.015625,
+      "listener_ate": 0.015625,
+      "listener_starved": 0.984375,
+      "steps_to_initial_patch_censored": 15.8515625,
+      "audible_ticks": 0.0
+    },
+    "swapped": {
+      "initial_patch_eaten": 0.025390625,
+      "listener_ate": 0.025390625,
+      "listener_starved": 0.974609375,
+      "steps_to_initial_patch_censored": 15.765625,
+      "audible_ticks": 12.634765625
+    },
+    "shuffled": {
+      "initial_patch_eaten": 0.0234375,
+      "listener_ate": 0.0234375,
+      "listener_starved": 0.9765625,
+      "steps_to_initial_patch_censored": 15.783203125,
+      "audible_ticks": 12.6171875
+    },
+    "no_geometry": {
+      "initial_patch_eaten": 0.025390625,
+      "listener_ate": 0.025390625,
+      "listener_starved": 0.974609375,
+      "steps_to_initial_patch_censored": 15.767578125,
+      "audible_ticks": 12.603515625
+    }
+  },
+  "comparisons": {
+    "normal_minus_muted": {
+      "initial_patch_eaten": {
+        "mean": 0.009765625,
+        "ci95_low": -0.001953125,
+        "ci95_high": 0.021484375
+      },
+      "listener_ate": {
+        "mean": 0.009765625,
+        "ci95_low": -0.001953125,
+        "ci95_high": 0.021484375
+      },
+      "listener_starved": {
+        "mean": -0.009765625,
+        "ci95_low": -0.021484375,
+        "ci95_high": 0.001953125
+      },
+      "steps_to_initial_patch_censored": {
+        "mean": -0.083984375,
+        "ci95_low": -0.19140625,
+        "ci95_high": 0.01953125
+      },
+      "audible_ticks": {
+        "mean": 12.603515625,
+        "ci95_low": 12.53515625,
+        "ci95_high": 12.66796875
+      }
+    },
+    "normal_minus_swapped": {
+      "initial_patch_eaten": {
+        "mean": 0.0,
+        "ci95_low": -0.01171875,
+        "ci95_high": 0.01171875
+      },
+      "listener_ate": {
+        "mean": 0.0,
+        "ci95_low": -0.01171875,
+        "ci95_high": 0.01171875
+      },
+      "listener_starved": {
+        "mean": 0.0,
+        "ci95_low": -0.01171875,
+        "ci95_high": 0.01171875
+      },
+      "steps_to_initial_patch_censored": {
+        "mean": 0.001953125,
+        "ci95_low": -0.09765625,
+        "ci95_high": 0.103515625
+      },
+      "audible_ticks": {
+        "mean": -0.03125,
+        "ci95_low": -0.06640625,
+        "ci95_high": 0.005859375
+      }
+    },
+    "normal_minus_shuffled": {
+      "initial_patch_eaten": {
+        "mean": 0.001953125,
+        "ci95_low": -0.00390625,
+        "ci95_high": 0.009765625
+      },
+      "listener_ate": {
+        "mean": 0.001953125,
+        "ci95_low": -0.00390625,
+        "ci95_high": 0.009765625
+      },
+      "listener_starved": {
+        "mean": -0.001953125,
+        "ci95_low": -0.009765625,
+        "ci95_high": 0.00390625
+      },
+      "steps_to_initial_patch_censored": {
+        "mean": -0.015625,
+        "ci95_low": -0.083984375,
+        "ci95_high": 0.0390625
+      },
+      "audible_ticks": {
+        "mean": -0.013671875,
+        "ci95_low": -0.0390625,
+        "ci95_high": 0.009765625
+      }
+    },
+    "normal_minus_no_geometry": {
+      "initial_patch_eaten": {
+        "mean": 0.0,
+        "ci95_low": -0.005833955600556329,
+        "ci95_high": 0.005833955600556329
+      },
+      "listener_ate": {
+        "mean": 0.0,
+        "ci95_low": -0.08750933400834493,
+        "ci95_high": 0.08750933400834493
+      },
+      "listener_starved": {
+        "mean": 0.0,
+        "ci95_low": -0.005833955600556329,
+        "ci95_high": 0.005833955600556329
+      },
+      "steps_to_initial_patch_censored": {
+        "mean": 0.0,
+        "ci95_low": -0.08750933400834493,
+        "ci95_high": 0.08750933400834493
+      },
+      "audible_ticks": {
+        "mean": 0.0,
+        "ci95_low": -0.08750933400834493,
+        "ci95_high": 0.08750933400834493
+      }
+    }
+  }
+}

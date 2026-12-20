@@ -1,0 +1,13 @@
+{
+  "pairs": 512,
+  "horizon": 25,
+  "seed": 1729,
+  "physical_mismatch_before_food_visible": 0,
+  "fraction_physical_mismatch": 0.0,
+  "food_visible_before_mismatch": 406,
+  "neither_by_horizon": 106,
+  "first_mismatch_ticks": [],
+  "mismatch_channels_wall_food_prey_predator": [],
+  "interpretation": "Matched random policy draws and initial listener observations; a mismatch reveals potential physical information, not that it was used. Fixed templates; no conclusion about other maps.",
+  "note": "Previous model in modified isolated environment; matched action and environment RNG."
+}

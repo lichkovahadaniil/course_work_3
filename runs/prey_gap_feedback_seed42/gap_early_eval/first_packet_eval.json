@@ -1,0 +1,138 @@
+{
+  "eligible": 394,
+  "episodes": 512,
+  "seed": 1729,
+  "horizon": 14,
+  "selection": "Only first-step active packets from agent 0 heard by listener 1.",
+  "interpretation": "Original minus counterfactual; same state and random streams at intervention. Action is probability of moving toward the correct lateral side, not proof of food acquisition. Intervals cluster by episode; all-zero differences use a conservative exact bound.",
+  "comparisons": {
+    "deleted": {
+      "correct_side_action_probability": {
+        "mean": 3.651515726232901e-05,
+        "se": 5.874154281211945e-05,
+        "ci95": [
+          -7.861826664942511e-05,
+          0.00015164858117408314
+        ]
+      },
+      "target_food": {
+        "mean": 0.0,
+        "se": null,
+        "ci95": [
+          -0.007574548821884686,
+          0.007574548821884686
+        ],
+        "interval_method": "conservative exact bound with zero observed changes"
+      }
+    },
+    "swapped": {
+      "correct_side_action_probability": {
+        "mean": -0.00010194237984251231,
+        "se": 9.706136912014897e-05,
+        "ci95": [
+          -0.00029218266331800424,
+          8.829790363297965e-05
+        ]
+      },
+      "target_food": {
+        "mean": 0.0,
+        "se": null,
+        "ci95": [
+          -0.007574548821884686,
+          0.007574548821884686
+        ],
+        "interval_method": "conservative exact bound with zero observed changes"
+      }
+    }
+  },
+  "by_original_symbol": {
+    "1": {
+      "eligible": 209,
+      "comparisons": {
+        "deleted": {
+          "correct_side_action_probability": {
+            "mean": -0.00041390390833839774,
+            "se": 6.788383345794929e-05,
+            "ci95": [
+              -0.0005469562219159783,
+              -0.00028085159476081713
+            ]
+          },
+          "target_food": {
+            "mean": 0.0,
+            "se": null,
+            "ci95": [
+              -0.01423140958268787,
+              0.01423140958268787
+            ],
+            "interval_method": "conservative exact bound with zero observed changes"
+          }
+        },
+        "swapped": {
+          "correct_side_action_probability": {
+            "mean": -0.0011496831430122256,
+            "se": 0.00011095539959187766,
+            "ci95": [
+              -0.0013671557262123059,
+              -0.0009322105598121454
+            ]
+          },
+          "target_food": {
+            "mean": 0.0,
+            "se": null,
+            "ci95": [
+              -0.01423140958268787,
+              0.01423140958268787
+            ],
+            "interval_method": "conservative exact bound with zero observed changes"
+          }
+        }
+      }
+    },
+    "2": {
+      "eligible": 185,
+      "comparisons": {
+        "deleted": {
+          "correct_side_action_probability": {
+            "mean": 0.0005453669582493603,
+            "se": 8.441452499550503e-05,
+            "ci95": [
+              0.00037991448925817046,
+              0.0007108194272405501
+            ]
+          },
+          "target_food": {
+            "mean": 0.0,
+            "se": null,
+            "ci95": [
+              -0.01606274324636847,
+              0.01606274324636847
+            ],
+            "interval_method": "conservative exact bound with zero observed changes"
+          }
+        },
+        "swapped": {
+          "correct_side_action_probability": {
+            "mean": 0.0010817217407748103,
+            "se": 0.00011275403721694071,
+            "ci95": [
+              0.0008607238278296065,
+              0.001302719653720014
+            ]
+          },
+          "target_food": {
+            "mean": 0.0,
+            "se": null,
+            "ci95": [
+              -0.01606274324636847,
+              0.01606274324636847
+            ],
+            "interval_method": "conservative exact bound with zero observed changes"
+          }
+        }
+      }
+    }
+  },
+  "checkpoint": "runs\\prey_gap_feedback_seed42\\checkpoints\\inspection_early.pt",
+  "world_steps": 3932160
+}

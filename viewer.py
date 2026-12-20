@@ -69,6 +69,9 @@ class Screen(Enum):
 def discover_checkpoints() -> list[Path | None]:
     paths = set((ROOT / "checkpoints").rglob("*.pt"))
     paths.update(ROOT.glob("runs/*/checkpoints/*.pt"))
+    paths.update(ROOT.glob("archives/*/runs/*/checkpoints/*.pt"))
+    # Symbolic checkpoints have their own two-agent viewer and file format.
+    paths={p for p in paths if not p.parent.parent.name.startswith('symbolic_')}
     return [None, *sorted(path for path in paths if path.is_file() and path.resolve().is_relative_to(ROOT))]
 
 
@@ -77,6 +80,8 @@ def checkpoint_label(path: Path | None) -> str:
         return "RANDOM AGENTS"
     if path.is_relative_to(ROOT / "runs"):
         return f"{path.parent.parent.name} / {path.stem}"
+    if path.is_relative_to(ROOT / 'archives'):
+        return f"ARCHIVE / {path.parent.parent.name} / {path.stem}"
     return str(path.relative_to(ROOT / "checkpoints"))
 
 
@@ -438,6 +443,10 @@ class Viewer:
                 rect = pg.Rect(round((x - r) * cell), round((y - r) * cell),
                                round((2 * r + 1) * cell), round((2 * r + 1) * cell))
                 pg.draw.rect(self.overlay, color, rect, 1)
+                if cfg.scenario.startswith('information_gap') and index == 1:
+                    food_rect = pg.Rect(round((x - 1) * cell), round((y - 1) * cell),
+                                        round(3 * cell), round(3 * cell))
+                    pg.draw.rect(self.overlay, (120, 230, 245, 210), food_rect, 2)
             for (x, y), symbol in zip(sim.emitters[0].tolist(), symbols):
                 if symbol:
                     color = pg.Color(SIGNALS[symbol])
@@ -466,6 +475,9 @@ class Viewer:
                 name = "hare" if slot < cfg.n_prey else "wolf"
                 sprite = self._sprite(name, size)
                 self.window.blit(sprite, sprite.get_rect(center=(px, py)))
+                if cfg.scenario.startswith('information_gap') and slot in (0,1):
+                    marker = '#ffce62' if slot == 0 else '#69dcf0'
+                    pg.draw.circle(self.window, marker, (px,py), max(5,size//2+2), 1)
                 if cfg.version==2:
                     left = (float(sim.env.health[0,slot])/(10*cfg.hp) if slot<cfg.n_prey
                             else 1-int(sim.env.wolf_age[0,slot-cfg.n_prey])/cfg.wolf_limit)
@@ -530,6 +542,8 @@ class Viewer:
             for i,line in enumerate((f"Starved H/W: {sim.starved}/{sim.wolf_dead}",f"Matched calls: {sim.helped}",
                                      f"#{a+1}  {value}",f"Trained: {sim.policies.config.channel_mode if sim.policies else 'random'}")):
                 self.text(line,14,(x,322+i*23),GOLD if i==2 else TEXT)
+            if cfg.scenario.startswith('information_gap'):
+                self.text('Gold: sender  Cyan: listener',12,(x,408),SUBTLE)
         shortcuts = (
             ("SPACE", "Pause / resume"), ("RIGHT", "Step while paused"),
             ("UP / DOWN", "Speed"), ("M", "Channel intervention"),

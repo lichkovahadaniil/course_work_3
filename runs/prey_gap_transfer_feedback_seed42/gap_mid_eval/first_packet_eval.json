@@ -1,0 +1,132 @@
+{
+  "eligible": 1012,
+  "episodes": 1024,
+  "seed": 1931,
+  "horizon": 14,
+  "selection": "Only first-step active packets from agent 0 heard by listener 1.",
+  "interpretation": "Original minus counterfactual; same state and random streams at intervention. Action is probability of moving toward the correct lateral side, not proof of food acquisition. Intervals cluster by episode; all-zero differences use a conservative exact bound.",
+  "comparisons": {
+    "deleted": {
+      "correct_side_action_probability": {
+        "mean": 0.11607862263917923,
+        "se": 0.008780989083159938,
+        "ci95": [
+          0.09886788403618575,
+          0.13328936124217272
+        ]
+      },
+      "target_food": {
+        "mean": 0.2954545319080353,
+        "se": 0.01455191400904642,
+        "ci95": [
+          0.2669327804503043,
+          0.3239762833657663
+        ]
+      }
+    },
+    "swapped": {
+      "correct_side_action_probability": {
+        "mean": 0.25635454058647156,
+        "se": 0.011981067823494437,
+        "ci95": [
+          0.23287164765242246,
+          0.27983743352052065
+        ]
+      },
+      "target_food": {
+        "mean": 0.5148221254348755,
+        "se": 0.01614754059001186,
+        "ci95": [
+          0.4831729458784522,
+          0.5464713049912987
+        ]
+      }
+    }
+  },
+  "by_original_symbol": {
+    "1": {
+      "eligible": 491,
+      "comparisons": {
+        "deleted": {
+          "correct_side_action_probability": {
+            "mean": 0.008180939592421055,
+            "se": 0.0009044658611280399,
+            "ci95": [
+              0.0064081865046100965,
+              0.009953692680232013
+            ]
+          },
+          "target_food": {
+            "mean": 0.24847251176834106,
+            "se": 0.01972281217155115,
+            "ci95": [
+              0.2098157999121008,
+              0.2871292236245813
+            ]
+          }
+        },
+        "swapped": {
+          "correct_side_action_probability": {
+            "mean": 0.02942018397152424,
+            "se": 0.0012945418514961028,
+            "ci95": [
+              0.026882881942591877,
+              0.0319574860004566
+            ]
+          },
+          "target_food": {
+            "mean": 0.5376781821250916,
+            "se": 0.02269521092513119,
+            "ci95": [
+              0.4931955687118344,
+              0.5821607955383487
+            ]
+          }
+        }
+      }
+    },
+    "2": {
+      "eligible": 521,
+      "comparisons": {
+        "deleted": {
+          "correct_side_action_probability": {
+            "mean": 0.21776336431503296,
+            "se": 0.015787590415224508,
+            "ci95": [
+              0.18681968710119293,
+              0.248707041528873
+            ]
+          },
+          "target_food": {
+            "mean": 0.33973127603530884,
+            "se": 0.021111997186211547,
+            "ci95": [
+              0.2983517615503342,
+              0.38111079052028346
+            ]
+          }
+        },
+        "swapped": {
+          "correct_side_action_probability": {
+            "mean": 0.470221608877182,
+            "se": 0.018946928553092206,
+            "ci95": [
+              0.4330856289131213,
+              0.5073575888412427
+            ]
+          },
+          "target_food": {
+            "mean": 0.49328213930130005,
+            "se": 0.02290153956156957,
+            "ci95": [
+              0.4483951217606237,
+              0.5381691568419764
+            ]
+          }
+        }
+      }
+    }
+  },
+  "checkpoint": "runs\\prey_gap_transfer_feedback_seed42\\checkpoints\\inspection_mid.pt",
+  "world_steps": 5406720
+}

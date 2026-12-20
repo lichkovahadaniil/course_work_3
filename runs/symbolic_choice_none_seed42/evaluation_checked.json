@@ -1,0 +1,395 @@
+{
+  "normal": {
+    "success": 1.0,
+    "trials": 10000,
+    "mean_steps": 2.0,
+    "context_symbol_counts": [
+      [
+        5000,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5000
+      ]
+    ],
+    "context_choice_counts": [
+      [
+        5000,
+        0
+      ],
+      [
+        0,
+        5000
+      ]
+    ]
+  },
+  "muted": {
+    "success": 0.5,
+    "trials": 10000,
+    "mean_steps": 2.0,
+    "context_symbol_counts": [
+      [
+        5000,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5000
+      ]
+    ],
+    "context_choice_counts": [
+      [
+        5000,
+        0
+      ],
+      [
+        5000,
+        0
+      ]
+    ]
+  },
+  "swapped": {
+    "success": 1.0,
+    "trials": 10000,
+    "mean_steps": 2.0,
+    "context_symbol_counts": [
+      [
+        5000,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5000
+      ]
+    ],
+    "context_choice_counts": [
+      [
+        5000,
+        0
+      ],
+      [
+        0,
+        5000
+      ]
+    ]
+  },
+  "permuted": {
+    "success": 0.0,
+    "trials": 10000,
+    "mean_steps": 2.0,
+    "context_symbol_counts": [
+      [
+        5000,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5000
+      ]
+    ],
+    "context_choice_counts": [
+      [
+        0,
+        5000
+      ],
+      [
+        5000,
+        0
+      ]
+    ]
+  },
+  "constant": {
+    "success": 1.0,
+    "trials": 10000,
+    "mean_steps": 2.0,
+    "context_symbol_counts": [
+      [
+        5000,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5000
+      ]
+    ],
+    "context_choice_counts": [
+      [
+        5000,
+        0
+      ],
+      [
+        0,
+        5000
+      ]
+    ]
+  },
+  "shuffled": {
+    "success": 0.5028,
+    "trials": 10000,
+    "mean_steps": 2.0,
+    "context_symbol_counts": [
+      [
+        5000,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5000
+      ]
+    ],
+    "context_choice_counts": [
+      [
+        2514,
+        2486
+      ],
+      [
+        2486,
+        2514
+      ]
+    ]
+  },
+  "no_geometry": {
+    "success": 1.0,
+    "trials": 10000,
+    "mean_steps": 2.0,
+    "context_symbol_counts": [
+      [
+        5000,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5000
+      ]
+    ],
+    "context_choice_counts": [
+      [
+        5000,
+        0
+      ],
+      [
+        0,
+        5000
+      ]
+    ]
+  },
+  "acceptance": {
+    "passed": false,
+    "required_normal": 0.95,
+    "maximum_blind": 0.6,
+    "minimum_permutation_drop": 0.25
+  },
+  "world_steps": 20021248,
+  "stochastic": {
+    "normal": {
+      "success": 1.0,
+      "trials": 4096,
+      "mean_steps": 2.0,
+      "context_symbol_counts": [
+        [
+          2048,
+          0,
+          0
+        ],
+        [
+          0,
+          530,
+          1518
+        ]
+      ],
+      "context_choice_counts": [
+        [
+          2048,
+          0
+        ],
+        [
+          0,
+          2048
+        ]
+      ]
+    },
+    "muted": {
+      "success": 0.5,
+      "trials": 4096,
+      "mean_steps": 2.0,
+      "context_symbol_counts": [
+        [
+          2048,
+          0,
+          0
+        ],
+        [
+          0,
+          530,
+          1518
+        ]
+      ],
+      "context_choice_counts": [
+        [
+          2048,
+          0
+        ],
+        [
+          2048,
+          0
+        ]
+      ]
+    },
+    "swapped": {
+      "success": 1.0,
+      "trials": 4096,
+      "mean_steps": 2.0,
+      "context_symbol_counts": [
+        [
+          2048,
+          0,
+          0
+        ],
+        [
+          0,
+          530,
+          1518
+        ]
+      ],
+      "context_choice_counts": [
+        [
+          2048,
+          0
+        ],
+        [
+          0,
+          2048
+        ]
+      ]
+    },
+    "permuted": {
+      "success": 0.12939453125,
+      "trials": 4096,
+      "mean_steps": 2.0,
+      "context_symbol_counts": [
+        [
+          2048,
+          0,
+          0
+        ],
+        [
+          0,
+          530,
+          1518
+        ]
+      ],
+      "context_choice_counts": [
+        [
+          0,
+          2048
+        ],
+        [
+          1518,
+          530
+        ]
+      ]
+    },
+    "constant": {
+      "success": 1.0,
+      "trials": 4096,
+      "mean_steps": 2.0,
+      "context_symbol_counts": [
+        [
+          2048,
+          0,
+          0
+        ],
+        [
+          0,
+          530,
+          1518
+        ]
+      ],
+      "context_choice_counts": [
+        [
+          2048,
+          0
+        ],
+        [
+          0,
+          2048
+        ]
+      ]
+    },
+    "shuffled": {
+      "success": 0.50244140625,
+      "trials": 4096,
+      "mean_steps": 2.0,
+      "context_symbol_counts": [
+        [
+          2048,
+          0,
+          0
+        ],
+        [
+          0,
+          530,
+          1518
+        ]
+      ],
+      "context_choice_counts": [
+        [
+          1029,
+          1019
+        ],
+        [
+          1019,
+          1029
+        ]
+      ]
+    },
+    "no_geometry": {
+      "success": 1.0,
+      "trials": 4096,
+      "mean_steps": 2.0,
+      "context_symbol_counts": [
+        [
+          2048,
+          0,
+          0
+        ],
+        [
+          0,
+          530,
+          1518
+        ]
+      ],
+      "context_choice_counts": [
+        [
+          2048,
+          0
+        ],
+        [
+          0,
+          2048
+        ]
+      ]
+    },
+    "acceptance": {
+      "passed": false,
+      "required_normal": 0.95,
+      "maximum_blind": 0.6,
+      "minimum_permutation_drop": 0.25
+    }
+  }
+}

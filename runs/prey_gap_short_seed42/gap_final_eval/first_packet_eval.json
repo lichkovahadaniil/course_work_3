@@ -1,0 +1,138 @@
+{
+  "eligible": 380,
+  "episodes": 512,
+  "seed": 1729,
+  "horizon": 14,
+  "selection": "Only first-step active packets from agent 0 heard by listener 1.",
+  "interpretation": "Original minus counterfactual; same state and random streams at intervention. Action is probability of moving toward the correct lateral side, not proof of food acquisition. Intervals cluster by episode; all-zero differences use a conservative exact bound.",
+  "comparisons": {
+    "deleted": {
+      "correct_side_action_probability": {
+        "mean": 4.428543252288364e-05,
+        "se": 9.207628180871722e-06,
+        "ci95": [
+          2.6238481288375065e-05,
+          6.233238375739221e-05
+        ]
+      },
+      "target_food": {
+        "mean": 0.0,
+        "se": null,
+        "ci95": [
+          -0.007852512648601762,
+          0.007852512648601762
+        ],
+        "interval_method": "conservative exact bound with zero observed changes"
+      }
+    },
+    "swapped": {
+      "correct_side_action_probability": {
+        "mean": 5.968819891677413e-07,
+        "se": 1.3283061195290944e-06,
+        "ci95": [
+          -2.0065980051092836e-06,
+          3.200361983444766e-06
+        ]
+      },
+      "target_food": {
+        "mean": 0.0,
+        "se": null,
+        "ci95": [
+          -0.007852512648601762,
+          0.007852512648601762
+        ],
+        "interval_method": "conservative exact bound with zero observed changes"
+      }
+    }
+  },
+  "by_original_symbol": {
+    "1": {
+      "eligible": 195,
+      "comparisons": {
+        "deleted": {
+          "correct_side_action_probability": {
+            "mean": 5.697664892068133e-05,
+            "se": 1.3950713998784335e-05,
+            "ci95": [
+              2.9633249483064032e-05,
+              8.432004835829863e-05
+            ]
+          },
+          "target_food": {
+            "mean": 0.0,
+            "se": null,
+            "ci95": [
+              -0.015245324865477805,
+              0.015245324865477805
+            ],
+            "interval_method": "conservative exact bound with zero observed changes"
+          }
+        },
+        "swapped": {
+          "correct_side_action_probability": {
+            "mean": 1.2330402569205035e-05,
+            "se": 1.6636203824640882e-06,
+            "ci95": [
+              9.069706619575421e-06,
+              1.5591098518834648e-05
+            ]
+          },
+          "target_food": {
+            "mean": 0.0,
+            "se": null,
+            "ci95": [
+              -0.015245324865477805,
+              0.015245324865477805
+            ],
+            "interval_method": "conservative exact bound with zero observed changes"
+          }
+        }
+      }
+    },
+    "2": {
+      "eligible": 185,
+      "comparisons": {
+        "deleted": {
+          "correct_side_action_probability": {
+            "mean": 3.090819882345386e-05,
+            "se": 1.1814409557227388e-05,
+            "ci95": [
+              7.751956091288179e-06,
+              5.406444155561954e-05
+            ]
+          },
+          "target_food": {
+            "mean": 0.0,
+            "se": null,
+            "ci95": [
+              -0.01606274324636847,
+              0.01606274324636847
+            ],
+            "interval_method": "conservative exact bound with zero observed changes"
+          }
+        },
+        "swapped": {
+          "correct_side_action_probability": {
+            "mean": -1.1770883247663733e-05,
+            "se": 1.659795518809674e-06,
+            "ci95": [
+              -1.5024082464530693e-05,
+              -8.517684030796772e-06
+            ]
+          },
+          "target_food": {
+            "mean": 0.0,
+            "se": null,
+            "ci95": [
+              -0.01606274324636847,
+              0.01606274324636847
+            ],
+            "interval_method": "conservative exact bound with zero observed changes"
+          }
+        }
+      }
+    }
+  },
+  "checkpoint": "C:\\course_work_3\\runs\\prey_gap_short_seed42\\checkpoints\\latest.pt",
+  "world_steps": 10027008
+}

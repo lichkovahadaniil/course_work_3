@@ -1,0 +1,77 @@
+{
+  "checkpoint": "C:\\course_work_3\\runs\\prey_gap_blind_nogeom_seed42\\checkpoints\\latest.pt",
+  "world_steps": 10027008,
+  "pairs": 4,
+  "seed": 1729,
+  "orientation": {
+    "0": {
+      "0": {
+        "left": 0.21515856683254242,
+        "right": 0.2547597885131836,
+        "left_minus_right": -0.039601221680641174
+      },
+      "1": {
+        "left": 0.3356283903121948,
+        "right": 0.35978758335113525,
+        "left_minus_right": -0.02415919303894043
+      },
+      "2": {
+        "left": 0.4492129385471344,
+        "right": 0.38545259833335876,
+        "left_minus_right": 0.06376034021377563
+      }
+    },
+    "1": {
+      "0": {
+        "left": 0.22822867333889008,
+        "right": 0.2601960599422455,
+        "left_minus_right": -0.03196738660335541
+      },
+      "1": {
+        "left": 0.3555406928062439,
+        "right": 0.30944305658340454,
+        "left_minus_right": 0.046097636222839355
+      },
+      "2": {
+        "left": 0.41623058915138245,
+        "right": 0.4303608238697052,
+        "left_minus_right": -0.014130234718322754
+      }
+    },
+    "2": {
+      "0": {
+        "left": 0.25368595123291016,
+        "right": 0.20937736332416534,
+        "left_minus_right": 0.04430858790874481
+      },
+      "1": {
+        "left": 0.36173751950263977,
+        "right": 0.3533737063407898,
+        "left_minus_right": 0.008363813161849976
+      },
+      "2": {
+        "left": 0.3845765292644501,
+        "right": 0.43724900484085083,
+        "left_minus_right": -0.05267247557640076
+      }
+    },
+    "3": {
+      "0": {
+        "left": 0.2604868412017822,
+        "right": 0.2288157343864441,
+        "left_minus_right": 0.031671106815338135
+      },
+      "1": {
+        "left": 0.30958837270736694,
+        "right": 0.354036808013916,
+        "left_minus_right": -0.04444843530654907
+      },
+      "2": {
+        "left": 0.429924875497818,
+        "right": 0.41714751720428467,
+        "left_minus_right": 0.012777358293533325
+      }
+    }
+  },
+  "interpretation": "Four fixed templates; descriptive probabilities, no statistical intervals or evidence of useful communication."
+}

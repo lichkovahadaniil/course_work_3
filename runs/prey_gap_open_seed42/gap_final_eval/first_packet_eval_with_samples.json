@@ -1,0 +1,48 @@
+{
+  "eligible": 392,
+  "episodes": 512,
+  "seed": 1729,
+  "horizon": 15,
+  "selection": "Only first-step active packets from agent 0 heard by listener 1.",
+  "interpretation": "Original minus counterfactual; same state and random streams at intervention. Action is probability of moving toward the correct lateral side, not proof of food acquisition. Intervals cluster by episode.",
+  "comparisons": {
+    "deleted": {
+      "correct_side_action_probability": {
+        "mean": 0.019933929666876793,
+        "se": 0.005915984643524211,
+        "ci95": [
+          0.00833859976556934,
+          0.03152925956818425
+        ]
+      },
+      "target_food": {
+        "mean": 0.0025510203558951616,
+        "se": 0.015531892141916557,
+        "ci95": [
+          -0.02789148824226129,
+          0.03299352895405161
+        ]
+      }
+    },
+    "swapped": {
+      "correct_side_action_probability": {
+        "mean": 0.0003342768468428403,
+        "se": 0.00036811444254804655,
+        "ci95": [
+          -0.0003872274605513309,
+          0.0010557811542370116
+        ]
+      },
+      "target_food": {
+        "mean": -0.005102040711790323,
+        "se": 0.008070803462659693,
+        "ci95": [
+          -0.02092081549860332,
+          0.010716734075022674
+        ]
+      }
+    }
+  },
+  "checkpoint": "runs\\prey_gap_open_seed42\\checkpoints\\latest.pt",
+  "world_steps": 10027008
+}

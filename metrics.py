@@ -138,7 +138,8 @@ def task_metrics(data: dict[str, np.ndarray]) -> dict:
         "catches_per_episode": float(caught.sum(axis=(1, 2)).mean()),
         "food_eaten_per_episode": float(data["food_eaten"].sum(axis=(1, 2)).mean()),
         "prey_active_message_rate": float((data["prey_msg"] != 0).mean()),
-        "predator_active_message_rate": float((data["predator_msg"] != 0).mean()),
+        "predator_active_message_rate": (float((data["predator_msg"] != 0).mean())
+                                          if data["predator_msg"].size else None),
     }
 
 

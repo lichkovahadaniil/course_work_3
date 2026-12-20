@@ -27,23 +27,28 @@ INTERVENTIONS = ("normal", "muted", "shuffled")
 class Policies:
     def __init__(self, checkpoint: Path, device: str) -> None:
         saved = torch.load(checkpoint, map_location=device, weights_only=True)
-        if not isinstance(saved, dict) or saved.get("format_version") not in (1,2):
+        if not isinstance(saved, dict) or saved.get("format_version") not in (1,2,'prey-only-v1'):
             raise ValueError("Unsupported training checkpoint format")
         self.config = replace(EnvConfig(**saved["env_config"]), device=device)
         attention = saved["ppo_config"]["use_attention"]
         self.prey = PreyNet(self.config.prey_vision, attention,self.config).to(device).eval()
-        self.predator = PredatorNet(self.config.pred_vision, attention,self.config).to(device).eval()
+        self.predator = (PredatorNet(self.config.pred_vision, attention,self.config).to(device).eval()
+                         if self.config.n_pred else None)
         self.prey.load_state_dict(saved["prey_model"])
-        self.predator.load_state_dict(saved["predator_model"])
+        if self.predator is not None:
+            self.predator.load_state_dict(saved["predator_model"])
         self.world_steps = saved["world_steps"]
 
     def reset_memory(self, batch: int) -> None:
         self.prey_memory = self.prey.initial_hidden(batch, self.config.n_prey)
-        self.predator_memory = self.predator.initial_hidden(batch, self.config.n_pred)
+        self.predator_memory = (self.predator.initial_hidden(batch, self.config.n_pred)
+                                if self.predator is not None else self.prey.initial_hidden(batch,0))
 
     @torch.no_grad()
     def act(self, obs: Observation) -> tuple[Tensor, Tensor]:
         prey_move, prey_msg, _, self.prey_memory = self.prey(obs.prey, self.prey_memory)
+        if self.predator is None:
+            return sample_action(prey_move)[0],sample_action(prey_msg)[0]
         pred_move, pred_msg, _, self.predator_memory = self.predator(obs.predator, self.predator_memory)
         move = torch.cat((sample_action(prey_move)[0], sample_action(pred_move)[0]), dim=1)
         msg = torch.cat((sample_action(prey_msg)[0], sample_action(pred_msg)[0]), dim=1)
@@ -209,7 +214,8 @@ def evaluate(
                 "catches": data["caught"].sum(axis=(1, 2)).tolist(),
                 "food_eaten": data["food_eaten"].sum(axis=(1, 2)).tolist(),
                 "prey_signal_rate": (data["prey_msg"] != 0).mean(axis=(1, 2)).tolist(),
-                "predator_signal_rate": (data["predator_msg"] != 0).mean(axis=(1, 2)).tolist(),
+                "predator_signal_rate": ((data["predator_msg"] != 0).mean(axis=(1, 2)).tolist()
+                                         if data["predator_msg"].size else None),
             }
             for mode, data in runs.items()
         },

@@ -1,0 +1,34 @@
+{
+  "name": "Символьный протокол · проход к грядке · none · seed 44",
+  "symbolic": {
+    "batch_size": 1024,
+    "device": "cuda",
+    "seed": 44,
+    "task": "maze",
+    "geometry": "none",
+    "horizon": 20,
+    "symbols": 3,
+    "sound_radius": 10.0,
+    "signal_cost": 0.0,
+    "require_message": true,
+    "start_y": 11
+  },
+  "ppo": {
+    "lr": 0.0003,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_eps": 0.2,
+    "rollout_steps": 32,
+    "sequence_length": 8,
+    "ppo_epochs": 4,
+    "minibatches": 8,
+    "ent_coef_move": 0.01,
+    "ent_coef_msg": 0.02,
+    "max_grad_norm": 0.5,
+    "value_coef": 0.5,
+    "use_attention": true
+  },
+  "total_steps": 20000000,
+  "source": "runs\\symbolic_choice_required_seed44\\checkpoints\\latest.pt",
+  "resume": false
+}

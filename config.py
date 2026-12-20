@@ -53,6 +53,11 @@ class EnvConfig:
     stage: str = "joint"  # chase / listen / lure / joint
     muted: bool = False
     hidden_size: int = 128
+    message_geometry: str = 'exact'
+    scenario: str = 'standard'
+    exclude_zero_rotation: bool = False  # evaluation-only held-out orientations
+    initial_help_feedback: float = 0.0  # optional role-specific curriculum control
+    gap_listener_food_vision: int = 1
 
     @property
     def state_size(self):
@@ -73,6 +78,29 @@ class EnvConfig:
             raise ValueError('Invalid version or stage')
         if self.hidden_size<1:
             raise ValueError('GRU hidden size must be positive')
+        if self.message_geometry not in ('exact','bearing','none'):
+            raise ValueError('Unknown message geometry')
+        if self.scenario not in ('standard', 'information_gap', 'information_gap_blind', 'information_gap_blind_fixed',
+                                 'information_gap_blind_urgent', 'information_gap_blind_fixed_urgent',
+                                 'information_gap_blind_fixed_shifted_urgent', 'information_gap_fixed_urgent'):
+            raise ValueError('Unknown scenario')
+        if self.exclude_zero_rotation and self.scenario not in ('information_gap','information_gap_blind','information_gap_blind_urgent'):
+            raise ValueError('Rotation holdout needs a rotated information-gap scenario')
+        if self.scenario.startswith('information_gap') and (
+            self.version != 2 or self.grid_size != 15 or self.n_prey != 6 or
+            self.n_pred != 0 or self.n_food_patches != 2 or self.prey_vision not in (2,3)
+        ):
+            raise ValueError('information_gap requires a 15x15 world, 6 hares, 2 patches, vision 2 or 3 and no wolves')
+        if self.scenario.startswith('information_gap') and (
+            self.satiety < 1 or self.hp*10 <= self.damage*10 + self.increment*45
+        ):
+            raise ValueError('information_gap needs a sated sender and a living hungry listener')
+        if self.scenario.endswith('_urgent') and self.hp*10 <= self.damage*30 + self.increment*435:
+            raise ValueError('urgent listener must start alive')
+        if self.initial_help_feedback < 0 or (self.initial_help_feedback and not self.scenario.endswith('_urgent')):
+            raise ValueError('Initial help feedback is nonnegative and only supported in urgent curricula')
+        if self.scenario.startswith('information_gap') and not 1 <= self.gap_listener_food_vision <= self.prey_vision:
+            raise ValueError('Invalid food vision for the information-gap listener')
         if self.version == 2:
             if min(self.hp,self.damage,self.wolf_limit,self.invite_window,self.prey_vision,self.pred_vision)<1 or min(self.satiety,self.increment,self.invite_radius)<0:
                 raise ValueError('Invalid hunger, vision or invitation settings')
@@ -80,8 +108,8 @@ class EnvConfig:
                 raise ValueError('Use 3..8 symbols and one slot per other agent')
         elif self.symbols != 8:
             raise ValueError('Version 1 requires eight symbols')
-        if self.batch_size < 1 or self.n_prey < 2 or self.n_pred < 1:
-            raise ValueError("Need a positive batch and at least two prey and one predator")
+        if self.batch_size < 1 or self.n_prey < 2 or self.n_pred < (1 if self.version==1 else 0):
+            raise ValueError("Need a positive batch, two prey, and nonnegative predators in v2")
         if self.grid_size < 2 or self.n_food_patches < 1 or self.max_steps < 1:
             raise ValueError("Invalid map size, food patch count, or episode length")
         if not 1 <= self.max_messages < self.n_agents:

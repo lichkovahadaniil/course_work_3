@@ -1,0 +1,282 @@
+{
+  "source": "C:\\course_work_3\\runs\\symbolic_maze_required_seed42\\checkpoints\\latest.pt",
+  "source_format": "symbolic-v1",
+  "source_world_steps": 20021248,
+  "transfer_training_steps": 0,
+  "scenario": "information_gap_blind_fixed_urgent",
+  "prey_vision": 2,
+  "evaluation_seed": 1729,
+  "episodes": 2048,
+  "horizon": 15,
+  "interpretation": "Weights only; standard prey model, no diagnostic action masks. Observations and self-state meanings differ from pretraining. Episode intervals do not represent independent training seeds.",
+  "modes": {
+    "normal": {
+      "initial_patch_eaten": 0.0,
+      "listener_ate": 0.0,
+      "listener_starved": 1.0,
+      "steps_to_initial_patch_censored": 16.0,
+      "audible_ticks": 12.89501953125
+    },
+    "muted": {
+      "initial_patch_eaten": 0.0,
+      "listener_ate": 0.0,
+      "listener_starved": 1.0,
+      "steps_to_initial_patch_censored": 16.0,
+      "audible_ticks": 0.0
+    },
+    "swapped": {
+      "initial_patch_eaten": 0.0,
+      "listener_ate": 0.0,
+      "listener_starved": 1.0,
+      "steps_to_initial_patch_censored": 16.0,
+      "audible_ticks": 12.99169921875
+    },
+    "shuffled": {
+      "initial_patch_eaten": 0.0,
+      "listener_ate": 0.0,
+      "listener_starved": 1.0,
+      "steps_to_initial_patch_censored": 16.0,
+      "audible_ticks": 12.90673828125
+    },
+    "no_geometry": {
+      "initial_patch_eaten": 0.0,
+      "listener_ate": 0.0,
+      "listener_starved": 1.0,
+      "steps_to_initial_patch_censored": 16.0,
+      "audible_ticks": 12.89501953125
+    }
+  },
+  "comparisons": {
+    "normal_minus_muted": {
+      "mean": 0.0,
+      "ci95_low": -0.0014616905873806596,
+      "ci95_high": 0.0014616905873806596
+    },
+    "normal_minus_swapped": {
+      "mean": 0.0,
+      "ci95_low": -0.0014616905873806596,
+      "ci95_high": 0.0014616905873806596
+    },
+    "normal_minus_shuffled": {
+      "mean": 0.0,
+      "ci95_low": -0.0014616905873806596,
+      "ci95_high": 0.0014616905873806596
+    }
+  },
+  "first_packet": {
+    "eligible": 1776,
+    "episodes": 2048,
+    "seed": 1729,
+    "horizon": 14,
+    "selection": "Only first-step active packets from agent 0 heard by listener 1.",
+    "interpretation": "Original minus counterfactual; same state and random streams at intervention. Action is probability of moving toward the correct lateral side, not proof of food acquisition. Intervals cluster by episode; all-zero differences use a conservative exact bound.",
+    "comparisons": {
+      "deleted": {
+        "correct_side_action_probability": {
+          "mean": 0.029673419892787933,
+          "se": 0.003339524338280827,
+          "ci95": [
+            0.023127952189757512,
+            0.03621888759581835
+          ]
+        },
+        "target_food": {
+          "mean": 0.0,
+          "se": null,
+          "ci95": [
+            -0.0016853643657889217,
+            0.0016853643657889217
+          ],
+          "interval_method": "conservative exact bound with zero observed changes"
+        }
+      },
+      "swapped": {
+        "correct_side_action_probability": {
+          "mean": 0.12405239045619965,
+          "se": 0.00667327844204882,
+          "ci95": [
+            0.11097276470978396,
+            0.13713201620261534
+          ]
+        },
+        "target_food": {
+          "mean": 0.0,
+          "se": null,
+          "ci95": [
+            -0.0016853643657889217,
+            0.0016853643657889217
+          ],
+          "interval_method": "conservative exact bound with zero observed changes"
+        }
+      }
+    },
+    "by_original_symbol": {
+      "1": {
+        "eligible": 38,
+        "comparisons": {
+          "deleted": {
+            "correct_side_action_probability": {
+              "mean": -0.0025449595414102077,
+              "se": 0.024519815087511235,
+              "ci95": [
+                -0.050603797112932225,
+                0.04551387803011181
+              ]
+            },
+            "target_food": {
+              "mean": 0.0,
+              "se": null,
+              "ci95": [
+                -0.07580765168296455,
+                0.07580765168296455
+              ],
+              "interval_method": "conservative exact bound with zero observed changes"
+            }
+          },
+          "swapped": {
+            "correct_side_action_probability": {
+              "mean": 0.01360040158033371,
+              "se": 0.029279457062303223,
+              "ci95": [
+                -0.04378733426178061,
+                0.07098813742244803
+              ]
+            },
+            "target_food": {
+              "mean": 0.0,
+              "se": null,
+              "ci95": [
+                -0.07580765168296455,
+                0.07580765168296455
+              ],
+              "interval_method": "conservative exact bound with zero observed changes"
+            }
+          }
+        }
+      },
+      "2": {
+        "eligible": 1738,
+        "comparisons": {
+          "deleted": {
+            "correct_side_action_probability": {
+              "mean": 0.03037784993648529,
+              "se": 0.0033681850022807113,
+              "ci95": [
+                0.023776207332015097,
+                0.036979492540955484
+              ]
+            },
+            "target_food": {
+              "mean": 0.0,
+              "se": null,
+              "ci95": [
+                -0.001722181780622778,
+                0.001722181780622778
+              ],
+              "interval_method": "conservative exact bound with zero observed changes"
+            }
+          },
+          "swapped": {
+            "correct_side_action_probability": {
+              "mean": 0.12646733224391937,
+              "se": 0.006777503245368669,
+              "ci95": [
+                0.11318342588299678,
+                0.13975123860484195
+              ]
+            },
+            "target_food": {
+              "mean": 0.0,
+              "se": null,
+              "ci95": [
+                -0.001722181780622778,
+                0.001722181780622778
+              ],
+              "interval_method": "conservative exact bound with zero observed changes"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sender_templates": {
+    "0": {
+      "0": {
+        "left": 0.15617522597312927,
+        "right": 0.09903887659311295,
+        "left_minus_right": 0.05713634938001633
+      },
+      "1": {
+        "left": 0.03281233087182045,
+        "right": 0.012085900641977787,
+        "left_minus_right": 0.020726431161165237
+      },
+      "2": {
+        "left": 0.8110124468803406,
+        "right": 0.8888752460479736,
+        "left_minus_right": -0.07786279916763306
+      }
+    },
+    "1": {
+      "0": {
+        "left": 0.30534419417381287,
+        "right": 0.324599027633667,
+        "left_minus_right": -0.019254833459854126
+      },
+      "1": {
+        "left": 0.4907832145690918,
+        "right": 0.36108118295669556,
+        "left_minus_right": 0.12970203161239624
+      },
+      "2": {
+        "left": 0.2038726508617401,
+        "right": 0.3143197298049927,
+        "left_minus_right": -0.11044707894325256
+      }
+    },
+    "2": {
+      "0": {
+        "left": 0.05963527783751488,
+        "right": 0.060022104531526566,
+        "left_minus_right": -0.00038682669401168823
+      },
+      "1": {
+        "left": 0.0041826204396784306,
+        "right": 0.0042403205297887325,
+        "left_minus_right": -5.770009011030197e-05
+      },
+      "2": {
+        "left": 0.9361820816993713,
+        "right": 0.9357374906539917,
+        "left_minus_right": 0.00044459104537963867
+      }
+    },
+    "3": {
+      "0": {
+        "left": 0.07104820013046265,
+        "right": 0.03868291527032852,
+        "left_minus_right": 0.032365284860134125
+      },
+      "1": {
+        "left": 0.006023333873599768,
+        "right": 0.0017264469061046839,
+        "left_minus_right": 0.00429688673466444
+      },
+      "2": {
+        "left": 0.922928512096405,
+        "right": 0.9595906138420105,
+        "left_minus_right": -0.03666210174560547
+      }
+    }
+  },
+  "muted_physical_audit": {
+    "pairs": 2048,
+    "horizon": 5,
+    "seed": 1729,
+    "physical_mismatch_before_food_visible": 0,
+    "fraction_physical_mismatch": 0.0,
+    "food_visible_before_mismatch": 48,
+    "neither_by_horizon": 2000,
+    "interpretation": "Matched random policy draws and initial listener observations; a mismatch reveals potential physical information, not that it was used. Fixed templates; no conclusion about other maps."
+  }
+}

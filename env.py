@@ -161,6 +161,58 @@ class BatchedPredatorPreyEnv:
             self.ttl = torch.zeros((*self.age.shape,cfg.n_food_patches),device=self.device,dtype=torch.long)
             self.owner = torch.zeros_like(self.ttl)
             self.paid = torch.zeros_like(self.ttl,dtype=torch.bool)
+            self.initial_feedback_paid = torch.zeros(cfg.batch_size,device=self.device,dtype=torch.bool)
+            if cfg.scenario.startswith('information_gap'):
+                self._setup_information_gap()
+
+    def _setup_information_gap(self, sides: Tensor | None = None,
+                               rotations: Tensor | None = None) -> None:
+        """Set up balanced initial contexts; all subsequent actions stay free."""
+        b = self.config.batch_size
+        if sides is None:
+            sides = torch.randint(2, (b,), generator=self.generator, device=self.device)
+        if rotations is None:
+            rotations = (torch.zeros(b,dtype=torch.long,device=self.device)
+                         if self.config.scenario in ('information_gap_blind_fixed','information_gap_blind_fixed_urgent',
+                                                     'information_gap_blind_fixed_shifted_urgent',
+                                                     'information_gap_fixed_urgent')
+                         else torch.randint(int(self.config.exclude_zero_rotation),4,(b,),
+                                            generator=self.generator,device=self.device))
+        agents = self._tensor([[7,7], [7,3], [0,0], [14,0], [0,14], [14,14]])
+        agents = agents.unsqueeze(0).expand(b, -1, -1)
+        x = torch.where(sides == 0, 4, 9)
+        y = torch.full_like(x, 7)
+        target = torch.stack((torch.stack((x,y),-1), torch.stack((x+1,y),-1),
+                              torch.stack((x,y+1),-1), torch.stack((x+1,y+1),-1)),1)
+        other = self._tensor([[0,12],[1,12],[0,13],[1,13]]).unsqueeze(0).expand(b,-1,-1)
+        def rotate(points: Tensor) -> Tensor:
+            p = points - 7
+            for k in range(1, 4):
+                q = p
+                for _ in range(k):
+                    q = torch.stack((-q[...,1], q[...,0]), -1)
+                if k == 1:
+                    result = points.clone()
+                result = torch.where((rotations == k)[:,None,None], q+7, result)
+            return result
+        self.positions = rotate(agents)
+        self.food_cells = self._ids(rotate(torch.cat((target,other),1))).reshape(b,2,4)
+        if self.config.scenario == 'information_gap_blind_fixed_shifted_urgent':
+            # Translate only the local interaction, not the distant corner agents
+            # and far patch. This preserves the cue and leaves all cells on-map.
+            index=torch.randint(14,(b,),generator=self.generator,device=self.device)
+            index += (index>=7).long()  # exclude the original zero displacement
+            dx=index.remainder(5)-2
+            dy=index.div(5,rounding_mode='floor')-1
+            shift=torch.stack((dx,dy),-1)
+            self.positions[:,:2] += shift[:,None,:]
+            self.food_cells[:,0] = self._ids(self._xy(self.food_cells[:,0])+shift[:,None,:])
+        self.food_alive.fill_(True)
+        self.age[:,0] = 0
+        hunger = 30 if self.config.scenario.endswith('_urgent') else 10
+        self.age[:,1] = self.config.satiety + hunger
+        self.health[:,1] = (self.config.hp*10 - self.config.damage*hunger
+                            - self.config.increment*hunger*(hunger-1)//2)
 
     @torch.no_grad()
     def reset(self, seed: int | None = None) -> Observation:
@@ -210,6 +262,10 @@ class BatchedPredatorPreyEnv:
 
         distances = distance_sq.float().sqrt()[..., None]
         geometry = torch.cat((relative.float(), distances), dim=-1) / cfg.sound_radius
+        if cfg.message_geometry=='none':
+            geometry.zero_()
+        elif cfg.message_geometry=='bearing':
+            geometry=torch.cat((relative.float()/distances.clamp_min(1),torch.zeros_like(distances)),-1)
         features = torch.cat((self._msg_one_hot[symbols], geometry), dim=-1)
         return features.masked_fill(~valid[..., None], 0.0), valid
 
@@ -234,8 +290,16 @@ class BatchedPredatorPreyEnv:
             wolf_state = torch.stack((left, left*0, 1-left), -1)
             state = torch.cat((state,torch.cat((prey_state,wolf_state),1)), -1)
         messages, mask = self._messages(send_positions, sent)
+        prey_vision = self._vision(self.positions[:, :split], self._vision_offsets[0], layers)
+        if self.config.scenario.startswith('information_gap'):
+            # Agent 1 sees food only within radius 1. Walls and animals keep the
+            # standard field of view; the role is an explicit curriculum aid.
+            visible = self._vision_offsets[0].abs().amax(-1) <= self.config.gap_listener_food_vision
+            prey_vision[:,1,1] *= visible
+            if self.config.scenario.startswith('information_gap_blind'):
+                prey_vision[:,1,2] = 0
         prey = SpeciesObservation(
-            self._vision(self.positions[:, :split], self._vision_offsets[0], layers),
+            prey_vision,
             state[:, :split], messages[:, :split], mask[:, :split],
         )
         predator = SpeciesObservation(
@@ -366,6 +430,13 @@ class BatchedPredatorPreyEnv:
             + caught*c.prey_caught_penalty,
             catches*c.predator_catch_reward + c.predator_step_reward),1)
         reward += starved*c.starvation - (msg!=0)*c.c_signal
+        if c.initial_help_feedback:
+            initial_success = ate_patch[:,1,0]
+            initial_failure = starved[:,1]
+            first_outcome = (initial_success | initial_failure) & ~self.initial_feedback_paid
+            feedback = (initial_success.float()-initial_failure.float())*first_outcome*c.initial_help_feedback
+            reward[:,0] += feedback
+            self.initial_feedback_paid |= first_outcome
         self.elapsed_steps += 1
         end = self.elapsed_steps == c.max_steps
         done = torch.full((c.batch_size,),end,device=self.device,dtype=torch.bool)
@@ -389,7 +460,10 @@ class BatchedPredatorPreyEnv:
             # Recover sender IDs from the same slots that delivered the packet.
             heard = torch.zeros_like(dead[:,None,:].expand(-1,n,-1)).scatter_(
                 2,self._others[:n].expand(c.batch_size,-1,-1),obs.prey.msg_mask)
-            unseen = self._distance_to_food(self.positions[:,:n]) > c.prey_vision
+            distance = self._distance_to_food(self.positions[:,:n])
+            unseen = distance > c.prey_vision
+            if c.scenario.startswith('information_gap'):
+                unseen[:,1] = distance[:,1] > c.gap_listener_food_vision
             active = (calling & ~lost)[...,None] & ~self.paid
             active &= patch[...,None] == torch.arange(c.n_food_patches,device=self.device)
             if self.mute_delivery:

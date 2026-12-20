@@ -21,13 +21,15 @@ COLORS = ['#59e7ab','#ffc769','#74bcff','#e29dff','#ff937e']
 BG, PANEL, WHITE = '#11241f','#1c362e','#eaf5e7'
 FIELDS = {
 'Мир':dict(grid_size='Сторона поля',n_prey='Зайцы',n_pred='Волки',n_food_patches='Грядки 2×2',max_steps='Ходов в эпизоде',prey_vision='Зрение зайца',pred_vision='Зрение волка',sound_radius='Слышимость',hp='Максимум HP',satiety='Сытость, ходов',damage='Урон × 10',increment='Прирост × 10',wolf_limit='Срок охоты'),
-'Сигналы и награды':dict(channel_mode='Канал',muted='Молчание',symbols='Символы с тишиной',c_signal='Цена сигнала',help_reward='За помощь',invite_radius='Радиус приглашения',invite_window='Срок приглашения',prey_food_reward='За морковь',prey_alive_reward='За выживание',prey_caught_penalty='За поимку зайцу',starvation='За голодную смерть',predator_catch_reward='За добычу волку',predator_step_reward='За шаг волку'),
+'Сигналы и награды':dict(channel_mode='Канал',message_geometry='Геометрия пакета',muted='Молчание',symbols='Символы с тишиной',c_signal='Цена сигнала',help_reward='За помощь',invite_radius='Радиус приглашения',invite_window='Срок приглашения',prey_food_reward='За морковь',prey_alive_reward='За выживание',prey_caught_penalty='За поимку зайцу',starvation='За голодную смерть',predator_catch_reward='За добычу волку',predator_step_reward='За шаг волку'),
 'Обучение':dict(stage='Стадия',seed='Seed',device='Устройство',amp='BF16',batch_size='Миров',total_steps='Всего шагов',checkpoint_every='Сохранение, обновлений',max_seconds='Лимит секунд (опция)'),
 'IPPO':dict(lr='Learning rate',gamma='Gamma',gae_lambda='GAE lambda',clip_eps='PPO clip',rollout_steps='Rollout',sequence_length='BPTT',ppo_epochs='Эпох',minibatches='Мини-батчей',ent_coef_move='Энтропия движения',ent_coef_msg='Энтропия сигнала',max_grad_norm='Норма градиента',value_coef='Вес критика',use_attention='Attention',hidden_size='Размер GRU'),
 'Оценка и видео':dict(episodes='Эпизодов на режим',eval_seed='Seed оценки',support='Мин. частота, шт.',fps='Кадров/сек',stride='Шаг кадров',frames='Длина, ходов',extension='Формат')}
-CHOICES = dict(stage=['chase','listen','lure','joint'],device=['cuda','cpu'],channel_mode=['closed','open'],extension=['mp4','gif'])
+CHOICES = dict(stage=['chase','listen','lure','joint'],device=['cuda','cpu'],channel_mode=['closed','open'],message_geometry=['exact','bearing','none'],extension=['mp4','gif'])
 EXTRA = dict(episodes=100,eval_seed=1729,support=30,fps=12,stride=2,frames=600,extension='mp4')
 METRICS = dict(prey_reward='Награда зайцев',predator_reward='Награда волков',food_per_world_step='Еда',catches_per_world_step='Поимки',prey_starved='Голод зайцев',wolf_starved='Голод волков',help='Совпавшие приглашения',prey_active_msg_rate='Связь зайцев',predator_active_msg_rate='Связь волков',prey_loss='Loss зайцев',prey_msg_entropy='Энтропия связи')
+METRICS['success']='Успешность символьной задачи'
+METRICS['message_entropy_coefficient']='Коэффициент энтропии сообщений'
 
 
 def stamp():
@@ -101,6 +103,8 @@ class Lab:
         self.weights=dropdown(row,['latest','mid','initial'])
         self.weights.bind('<<ComboboxSelected>>',lambda e:self.describe())
         self.mode=dropdown(row,['как обучали','open','closed','muted','shuffled'])
+        self.include_archives=tk.BooleanVar(value=False)
+        ttk.Checkbutton(row,text='Архив',variable=self.include_archives,command=self.refresh).pack(side='left')
         button(row,'Смотреть',self.watch)
         button(row,'Оценить',self.evaluate)
         button(row,'Экспорт видео',self.video)
@@ -113,7 +117,7 @@ class Lab:
         self.detail=ttk.Label(catalog,wraplength=930,justify='left')
         self.detail.pack(fill='x',pady=8)
         row=line(catalog)
-        for name,fn in [('Сравнить выбранные',self.compare),('Скопировать настройки',self.duplicate),('Продолжить',self.resume),('Переименовать',self.rename),('Результаты',self.report)]:
+        for name,fn in [('Сравнить выбранные',self.compare),('Скопировать настройки',self.duplicate),('Продолжить',self.resume),('Переименовать',self.rename),('Результаты',self.report),('В архив',self.archive)]:
             button(row,name,fn)
         ttk.Label(catalog,text='Ctrl + клик для сравнения. Щёлкните по зверю в симуляции, чтобы посмотреть его состояние.').pack(anchor='w')
         row=line(settings)
@@ -144,10 +148,28 @@ class Lab:
         self.restore()
         pages.select(2)
         ttk.Label(settings,text='chase — фиксированный волк     listen — волк слушает     lure — волк говорит     joint — оба вида учатся').pack(anchor='w')
+        ttk.Label(settings,text='Кнопки зайцев: шаги, миры, seed, зрение зайца, молчание, геометрия и настройки ниже; прочие параметры фиксированы.',wraplength=980).pack(anchor='w')
         self.warm=tk.BooleanVar()
         ttk.Checkbutton(settings,text='Начать с выбранных весов из каталога (обязательно для listen / lure)',variable=self.warm).pack(anchor='w')
+        self.prey_anneal=tk.BooleanVar(value=False)
+        ttk.Checkbutton(settings,text='Зайцы: снижать энтропию сообщений с 0.02 до 0.001',variable=self.prey_anneal).pack(anchor='w')
+        horizon_row=line(settings)
+        ttk.Label(horizon_row,text='Учебный эпизод зайцев, ходов').pack(side='left')
+        self.prey_horizon=tk.StringVar(value='80')
+        ttk.Entry(horizon_row,textvariable=self.prey_horizon,width=8).pack(side='left',padx=6)
+        ttk.Label(horizon_row,text='Награда/штраф отправителю за исход').pack(side='left',padx=(16,0))
+        self.prey_feedback=tk.StringVar(value='0')
+        ttk.Entry(horizon_row,textvariable=self.prey_feedback,width=8).pack(side='left',padx=6)
         row=line(settings)
         button(row,'Обучить',self.launch)
+        button(row,'Зайцы без волка',self.prey_launch)
+        button(row,'Скрытая еда',lambda:self.prey_launch('information_gap'))
+        button(row,'Скрытая еда · изоляция',lambda:self.prey_launch('information_gap_blind'))
+        button(row,'Символьный протокол',self.symbolic_launch)
+        row=line(settings)
+        button(row,'Изоляция · без поворота',lambda:self.prey_launch('information_gap_blind_fixed'))
+        row=line(settings)
+        button(row,'Изоляция · срочный голод',lambda:self.prey_launch('information_gap_blind_fixed_urgent'))
         button(row,'Серия +2 и 0',lambda:self.launch(True))
         button(row,'Проверка памяти • 1 обновление',lambda:self.launch(check=True))
         button(row,'Серия канал × цена',lambda:self.launch(matrix=True))
@@ -189,6 +211,7 @@ class Lab:
     def restore(self):
         job=self.presets.get(self.profile.get(),preset())
         data={**job['environment'],**job['ppo'],**job,**EXTRA,**job.get('extra',{})}
+        data.setdefault('message_geometry','exact')
         for k,v in self.fields.items():
             v.set('' if data[k] is None else str(data[k]))
         self.name.delete(0,'end')
@@ -241,8 +264,11 @@ class Lab:
     def refresh(self):
         selection=self.listbox.curselection()
         old=self.paths[selection[0]] if selection and selection[0]<len(self.paths) else None
-        self.paths=sorted([p.parent.parent for p in RUN.glob('*/checkpoints/initial.pt')],
+        self.paths=sorted({p.parent.parent for p in RUN.glob('*/checkpoints/*.pt') if p.name in ('initial.pt','latest.pt')},
                           key=lambda f:f.stat().st_mtime,reverse=True)
+        if self.include_archives.get():
+            self.paths+=sorted((p.parent.parent for p in ROOT.glob('archives/*/runs/*/checkpoints/initial.pt')),
+                               key=lambda f:f.name)
         self.listbox.delete(0,'end')
         for f in self.paths:
             title=load(f/'profile.json')['name'] if (f/'profile.json').exists() else f.name
@@ -265,6 +291,16 @@ class Lab:
             save(path/'title.json',title)
             self.refresh()
 
+    def archive(self):
+        from archive_runs import archive_runs
+        folders=[self.paths[i] for i in self.listbox.curselection() if i<len(self.paths)]
+        if not folders:
+            raise ValueError('Выберите готовые прогоны')
+        name=simpledialog.askstring('Архив моделей','Название архива',initialvalue='completed')
+        if name:
+            archive_runs(folders,name)
+            self.refresh()
+
     def checkpoint(self):
         path=self.selected()/'checkpoints'/(self.weights.get()+'.pt')
         if not path.exists():
@@ -280,6 +316,16 @@ class Lab:
             self.detail.configure(text=str(exc))
             return
         data=torch.load(path,map_location='cpu',weights_only=True)
+        if data.get('format_version')=='symbolic-v1':
+            c=data['config']
+            self.detail.configure(text=f"Символьный протокол · {c['task']} · {c['geometry']} · seed {c['seed']}\n"
+                                  f"{data['world_steps']:,} шагов · частный факт доступен только отправителю")
+            return
+        if data.get('format_version')=='prey-only-v1':
+            c=data['env_config']
+            self.detail.configure(text=f"Движущиеся зайцы · голод · {'тишина' if c['muted'] else 'связь'}\n"
+                                  f"{data['world_steps']:,} шагов · {c['n_prey']} зайцев · seed {c['seed']}")
+            return
         e=EnvConfig(**data['env_config'])
         date=datetime.fromtimestamp(path.stat().st_mtime).strftime('%d.%m.%Y %H:%M')
         self.detail.configure(text=f"v{e.version}   •   {date}   •   {data['world_steps']:,} шагов   •   {e.n_prey} зайцев / {e.n_pred} волков   •   {e.max_steps} ходов\n{label(e)}\n{f.name}")
@@ -288,10 +334,17 @@ class Lab:
         f=self.selected()/'profile.json'
         if not f.exists():
             raise ValueError('Только профили v2')
-        self.presets['Копия']=load(f)
+        profile=load(f)
+        if 'environment' not in profile or 'ppo' not in profile:
+            raise ValueError('Для этого типа модели копирование настроек не поддерживается')
+        self.presets['Копия']={**preset(),**profile}
         self.profile.set('Копия')
         self.restore()
         self.warm.set(False)
+        if profile['environment'].get('n_pred')==0:
+            self.prey_horizon.set(str(profile['environment']['max_steps']))
+            self.prey_anneal.set((profile.get('entropy_schedule') or {}).get('final') is not None)
+            self.prey_feedback.set(str(profile['environment'].get('initial_help_feedback',0)))
         self.tabs.select(1)
 
     def watch(self):
@@ -300,10 +353,19 @@ class Lab:
         mode='open'
         if self.listbox.curselection()!=(len(self.paths),):
             cp=self.checkpoint()
-            mode=torch.load(cp,map_location='cpu',weights_only=True)['env_config']['channel_mode']
+            saved=torch.load(cp,map_location='cpu',weights_only=True)
+            if saved.get('format_version')=='symbolic-v1':
+                args=['symbolic_viewer.py',str(cp),'--mode',
+                      self.mode.get() if self.mode.get() in ('muted','shuffled') else 'normal']
+                self.start_viewer(args)
+                return
+            mode=saved['env_config']['channel_mode']
             args+=['--checkpoint',str(cp)]
         title=self.listbox.get(self.listbox.curselection()[0]).strip()
         args+=['--mode',mode if self.mode.current()==0 else self.mode.get(),'--name',title]
+        self.start_viewer(args)
+
+    def start_viewer(self,args):
         # Inference is CPU-only and can run alongside a CUDA training process.
         log=TMP/('viewer_'+stamp()+'.log')
         with log.open('wb') as output:
@@ -315,6 +377,33 @@ class Lab:
     def evaluate(self):
         f=self.selected()
         o=self.options()
+        if (f/'profile.json').exists() and 'symbolic' in load(f/'profile.json'):
+            self.enqueue(['symbolic_eval.py',str(self.checkpoint()),'--output',str(f/('evaluation_'+stamp()+'.json')),
+                          '--trials',str(max(10000,o['episodes']*100))],None)
+            return
+        environment=(load(f/'profile.json').get('environment',{})
+                     if (f/'profile.json').exists() else {})
+        scenario=environment.get('scenario','')
+        if scenario.startswith('information_gap'):
+            self.enqueue(['prey_gap_eval.py',str(self.checkpoint()),'--output',str(f/('gap_eval_'+stamp())),
+                          '--seed',str(o['eval_seed']),'--episodes',str(o['episodes']),'--device','cpu'],None)
+            if not environment.get('muted',False):
+                self.enqueue(['prey_gap_packet_eval.py',str(self.checkpoint()),'--output',str(f/('packet_eval_'+stamp()+'.json')),
+                              '--seed',str(o['eval_seed']),'--episodes',str(o['episodes'])],None)
+        if scenario in ('information_gap_blind_fixed','information_gap_blind_fixed_urgent'):
+            self.enqueue(['prey_gap_eval.py',str(self.checkpoint()),'--output',str(f/('rotated_holdout_'+stamp())),
+                          '--seed',str(o['eval_seed']),'--episodes',str(o['episodes']),'--device','cpu',
+                          '--rotated-holdout'],None)
+        if scenario == 'information_gap_blind_fixed_urgent':
+            self.enqueue(['prey_gap_eval.py',str(self.checkpoint()),'--output',str(f/('shifted_holdout_'+stamp())),
+                          '--seed',str(o['eval_seed']),'--episodes',str(o['episodes']),'--device','cpu',
+                          '--shifted-holdout'],None)
+            self.enqueue(['prey_gap_eval.py',str(self.checkpoint()),'--output',str(f/('visible_holdout_'+stamp())),
+                          '--seed',str(o['eval_seed']),'--episodes',str(o['episodes']),'--device','cpu',
+                          '--visible-holdout'],None)
+            self.enqueue(['prey_gap_eval.py',str(self.checkpoint()),'--output',str(f/('food_vision_holdout_'+stamp())),
+                          '--seed',str(o['eval_seed']),'--episodes',str(o['episodes']),'--device','cpu',
+                          '--food-vision-holdout'],None)
         args=['eval.py',str(self.checkpoint()),'--output',str(f/('eval_'+stamp())),
               '--seed',str(o['eval_seed']),'--episodes',str(o['episodes']),'--batch-size',str(min(o['episodes'],128)),
               '--minimum-symbol-support',str(o['support']),'--device',self.fields['device'].get()]
@@ -325,6 +414,10 @@ class Lab:
     def video(self):
         o=self.options()
         f=self.selected()/('video_'+stamp()+'.'+o['extension'])
+        if 'symbolic' in load(self.selected()/'profile.json'):
+            self.enqueue(['symbolic_render.py',str(self.checkpoint()),str(f),'--steps',str(o['frames']),
+                          '--fps',str(o['fps']),'--mode',self.mode.get() if self.mode.get() in ('muted','shuffled') else 'normal'],None)
+            return
         args=['render.py',str(self.checkpoint()),str(f),'--device','cpu','--seed',str(o['eval_seed']),
               '--steps',str(o['frames']),'--stride',str(o['stride']),'--fps',str(o['fps'])]
         if self.mode.current():
@@ -333,6 +426,42 @@ class Lab:
 
     def resume(self):
         data=load(self.selected()/'profile.json')
+        if 'symbolic' in data:
+            import torch
+            cp=self.checkpoint()
+            saved=torch.load(cp,map_location='cpu',weights_only=True)
+            if not saved.get('runtime'):
+                raise ValueError('Этот ранний снимок содержит веса, но не полное состояние. Для нового дообучения включите начальные веса.')
+            folder=RUN/('symbolic_'+stamp())
+            args=['symbolic_train.py','--folder',str(folder),'--source',str(cp),'--resume',
+                  '--steps',self.fields['total_steps'].get(),'--config-json',json.dumps(saved['config']),
+                  '--ppo-json',json.dumps(saved['ppo_config'])]
+            self.enqueue(args,folder)
+            self.tabs.select(2)
+            return
+        if self.selected().name.startswith('prey_'):
+            import torch
+            checkpoint=self.checkpoint()
+            saved=torch.load(checkpoint,map_location='cpu',weights_only=True)
+            if not saved.get('runtime'):
+                raise ValueError('В этом раннем снимке нет полного состояния для продолжения')
+            c=saved['env_config']
+            folder=RUN/('prey_'+stamp())
+            args=['prey_train.py','--folder',str(folder),'--batch',str(c['batch_size']),
+                  '--steps',self.fields['total_steps'].get(),'--seed',str(c['seed']),
+                  '--geometry',c.get('message_geometry','exact'),'--resume-from',str(checkpoint),
+                  '--scenario',c.get('scenario','standard'),'--max-steps',str(c['max_steps']),
+                  '--prey-vision',str(c['prey_vision'])]
+            if c['muted']:
+                args.append('--muted')
+            schedule=saved.get('entropy_schedule') or {}
+            if schedule.get('final') is not None:
+                args+=['--message-entropy-final',str(schedule['final'])]
+            if c.get('initial_help_feedback',0):
+                args+=['--initial-help-feedback',str(c['initial_help_feedback'])]
+            self.enqueue(args,folder)
+            self.tabs.select(2)
+            return
         data.update(resume=True,source=str(self.checkpoint()),total_steps=int(self.fields['total_steps'].get()),max_seconds=None)
         import torch
         saved=torch.load(data['source'],map_location='cpu',weights_only=True)
@@ -365,6 +494,63 @@ class Lab:
             if check:
                 j.update(total_steps=1,name='Тест памяти · '+label(EnvConfig(**e)))
             self.schedule(j)
+
+    def symbolic_launch(self):
+        task=simpledialog.askstring('Символьный протокол','Этап choice (выбор) или maze (проход)?',initialvalue='choice')
+        if task is None:
+            return
+        if task not in ('choice','maze'):
+            raise ValueError('Укажите choice или maze')
+        steps=int(self.fields['total_steps'].get())
+        batch=int(self.fields['batch_size'].get())
+        seed=int(self.fields['seed'].get())
+        folder=RUN/('symbolic_'+stamp())
+        args=['symbolic_train.py','--folder',str(folder),'--task',task,'--require-message',
+              '--steps',str(steps),'--batch-size',str(batch),'--seed',str(seed),
+              '--device',self.fields['device'].get()]
+        defaults=PPOConfig()
+        ppo={key:type(getattr(defaults,key))(self.fields[key].get()) for key in FIELDS['IPPO']
+             if key not in ('hidden_size','use_attention')}
+        ppo['use_attention']=True
+        PPOConfig(**ppo)
+        args+=['--ppo-json',json.dumps(ppo)]
+        if self.warm.get():
+            args+=['--source',str(self.checkpoint())]
+        self.enqueue(args,folder)
+        self.tabs.select(2)
+
+    def prey_launch(self, scenario='standard'):
+        from config import research
+        batch=int(self.fields['batch_size'].get())
+        steps=int(self.fields['total_steps'].get())
+        seed=int(self.fields['seed'].get())
+        if steps<1:
+            raise ValueError('Число шагов должно быть положительным')
+        if self.fields['device'].get()!='cuda':
+            raise ValueError('Эта серия обучается на CUDA')
+        research(batch_size=batch,n_pred=0,seed=seed)
+        folder=RUN/('prey_'+stamp())
+        args=['prey_train.py','--folder',str(folder),'--batch',str(batch),
+              '--steps',str(steps),'--seed',str(seed),'--geometry',self.fields['message_geometry'].get(),
+              '--prey-vision',self.fields['prey_vision'].get()]
+        if scenario != 'standard':
+            horizon=int(self.prey_horizon.get())
+            if horizon < (8 if scenario.endswith('_urgent') else 3):
+                raise ValueError('Учебный эпизод слишком короткий для выбранного сценария')
+            args+=['--scenario',scenario,'--max-steps',str(horizon)]
+        if self.prey_anneal.get():
+            args+=['--message-entropy-final','0.001']
+        feedback=float(self.prey_feedback.get())
+        if not math.isfinite(feedback) or feedback<0 or (feedback and not scenario.endswith('_urgent')):
+            raise ValueError('Награда/штраф отправителю доступны только для срочного сценария; число неотрицательно')
+        if feedback:
+            args+=['--initial-help-feedback',str(feedback)]
+        if self.warm.get():
+            args+=['--initialize-from',str(self.checkpoint())]
+        if self.fields['muted'].get()=='True':
+            args.append('--muted')
+        self.enqueue(args,folder)
+        self.tabs.select(2)
 
     def enqueue(self,args,folder):
         self.queue.append((args,folder))
@@ -418,12 +604,13 @@ class Lab:
                 rows=self.plot()
                 if rows:
                     last=rows[-1]
-                    budget=load(self.folder/'job.json')['total_steps']
+                    job_path=self.folder/'job.json'
+                    budget=load(job_path if job_path.exists() else self.folder/'profile.json')['total_steps']
                     steps=int(last['world_steps'])
-                    speed=float(last['world_steps_per_second'])
+                    speed=float(last.get('world_steps_per_second') or steps/max(float(last['elapsed_seconds']),.001))
                     self.progress['value']=min(100,steps/budget*100)
                     state='Пауза' if (self.folder/'pause').exists() else 'Обучение'
-                    self.status.configure(text=f"{state}   {steps:,} / {budget:,}   •   {speed:,.0f} шаг/с   •   ещё ~{max(0,budget-steps)/speed/60:.1f} мин   •   пик PyTorch {float(last['peak_allocated_cuda_mib']):.0f} МиБ   •   очередь {len(self.queue)}")
+                    self.status.configure(text=f"{state}   {steps:,} / {budget:,}   •   {speed:,.0f} шаг/с   •   ещё ~{max(0,budget-steps)/speed/60:.1f} мин   •   пик PyTorch {float(last.get('peak_allocated_cuda_mib') or 0):.0f} МиБ   •   очередь {len(self.queue)}")
             elif not self.proc and self.logs:
                 rows=self.plot()
                 if rows and self.observed:
@@ -477,25 +664,145 @@ class Lab:
         return rows
 
     def report(self):
+        symbolic=self.selected()/'evaluation.json'
+        if symbolic.exists():
+            popup=tk.Toplevel(self.root)
+            popup.title('Проверка символьного протокола')
+            text=tk.Text(popup,width=90,height=30)
+            text.pack(fill='both',expand=True)
+            text.insert('end',json.dumps(load(symbolic),ensure_ascii=False,indent=2))
+            text.configure(state='disabled')
+            return
         files=list(self.selected().glob('eval*/metrics.json'))
-        if not files:
+        gap_files=list(self.selected().glob('gap*eval*/metrics.json'))
+        packet_files=list(self.selected().glob('packet_eval_*.json'))
+        packet_files+=list(self.selected().glob('gap*eval*/first_packet_eval.json'))
+        holdout_files=list(self.selected().glob('rotated_holdout*/metrics.json'))
+        shifted_files=list(self.selected().glob('shifted_holdout*/metrics.json'))
+        visible_files=list(self.selected().glob('visible_holdout*/metrics.json'))
+        food_files=list(self.selected().glob('food_vision_holdout*/metrics.json'))
+        if not files and not gap_files and not packet_files and not holdout_files and not shifted_files and not visible_files and not food_files:
             raise ValueError('Сначала запустите оценку')
-        path=max(files,key=lambda x:x.stat().st_mtime)
-        data=load(path)
         popup=tk.Toplevel(self.root)
         popup.title('Результаты оценки')
-        button(line(popup),'CSV и JSON',lambda:os.startfile(path.parent))
+        row=line(popup)
+        if files:
+            path=max(files,key=lambda x:x.stat().st_mtime)
+            button(row,'Обычная оценка: файлы',lambda:os.startfile(path.parent))
+        if gap_files:
+            gap_path=max(gap_files,key=lambda x:x.stat().st_mtime)
+            button(row,'Скрытая еда: файлы',lambda:os.startfile(gap_path.parent))
+        if holdout_files:
+            holdout_path=max(holdout_files,key=lambda x:x.stat().st_mtime)
+            button(row,'Повороты: файлы',lambda:os.startfile(holdout_path.parent))
+        if packet_files:
+            packet_path=max(packet_files,key=lambda x:x.stat().st_mtime)
+            button(row,'Один пакет: файлы',lambda:os.startfile(packet_path.parent))
+        if shifted_files:
+            shifted_path=max(shifted_files,key=lambda x:x.stat().st_mtime)
+            button(row,'Сдвиг: файлы',lambda:os.startfile(shifted_path.parent))
+        if visible_files:
+            visible_path=max(visible_files,key=lambda x:x.stat().st_mtime)
+            button(row,'Видимость: файлы',lambda:os.startfile(visible_path.parent))
+        if food_files:
+            food_path=max(food_files,key=lambda x:x.stat().st_mtime)
+            button(row,'Еда видна: файлы',lambda:os.startfile(food_path.parent))
         view=tk.Text(popup,bg=PANEL,fg=WHITE,font=('Consolas',11),width=96,height=32)
         view.pack(fill='both',expand=True)
-        view.insert('end',f"{data['episodes_per_mode']} эпизодов на режим • {data['checkpoint_world_steps']:,} шагов\n")
-        for mode,report in data['modes'].items():
-            view.insert('end','\n'+mode.upper()+'\n')
-            for metric,value in report['task'].items():
-                view.insert('end',f"{metric:40} {value}\n")
-        view.insert('end','\nИзменение вероятности сближения при включении сообщения\n')
-        for name,item in data.get('paired',{}).items():
-            if item['count']:
-                view.insert('end',f"{name:38} {item['approach_deleted']['mean']:+.3%}   n={item['count']}\n")
+        if gap_files:
+            gap=load(gap_path)
+            profile_path=self.selected()/'profile.json'
+            environment=load(profile_path).get('environment',{}) if profile_path.exists() else {}
+            sample_path=gap_path.parent/'episodes.npz'
+            sample_data=None
+            if sample_path.exists():
+                import numpy as np
+                sample_data=np.load(sample_path)
+            view.insert('end',f"СКРЫТАЯ ЕДА: {gap['episodes']} эпизодов, {gap['horizon']} ходов, seed {gap['evaluation_seed']}\n")
+            for mode,item in gap['modes'].items():
+                view.insert('end',f"{mode:16} исходная грядка {item['initial_patch_eaten']:.1%}   голод {item['listener_starved']:.1%}\n")
+            for mode,item in gap['comparisons'].items():
+                value=item['initial_patch_eaten']
+                mean,low,high=value['mean'],value['ci95_low'],value['ci95_high']
+                if sample_data is not None and mode.startswith('normal_minus_'):
+                    from prey_report import episode_delta
+                    other=mode.removeprefix('normal_minus_')
+                    mean,low,high=episode_delta(sample_data['normal.initial_patch_eaten'],
+                                                sample_data[f'{other}.initial_patch_eaten'])
+                view.insert('end',f"{mode:25} {mean:+.1%}   95% ДИ [{low:+.1%}; {high:+.1%}]\n")
+            for side,item in gap.get('by_initial_side',{}).items():
+                view.insert('end',f"Сторона {side:>2} (n={item['episodes']}): " +
+                            '  '.join(f"{mode} {value:.1%}" for mode,value in item['modes'].items())+'\n')
+            if sample_data is not None:
+                sample_data.close()
+            if environment.get('message_geometry')=='none':
+                view.insert('end','no_geometry совпадает с normal по условиям обучения.\n')
+            if environment.get('initial_help_feedback',0):
+                view.insert('end',f"Учебный стимул отправителю: ±{environment['initial_help_feedback']:g}.\n")
+            view.insert('end','Интервалы относятся к эпизодам одной модели.\n\n')
+        if holdout_files:
+            holdout=load(holdout_path)
+            view.insert('end',f"НОВЫЕ ПОВОРОТЫ: {holdout['episodes']} эпизодов\n")
+            for mode,item in holdout['modes'].items():
+                view.insert('end',f"{mode:16} исходная грядка {item['initial_patch_eaten']:.1%}   голод {item['listener_starved']:.1%}\n")
+            view.insert('end','\n')
+        if shifted_files:
+            shifted=load(shifted_path)
+            view.insert('end',f"НОВЫЕ ПОЛОЖЕНИЯ: {shifted['episodes']} эпизодов\n")
+            for mode,item in shifted['modes'].items():
+                view.insert('end',f"{mode:16} исходная грядка {item['initial_patch_eaten']:.1%}   голод {item['listener_starved']:.1%}\n")
+            view.insert('end','\n')
+        if visible_files:
+            visible=load(visible_path)
+            view.insert('end',f"СОРОДИЧИ ВИДИМЫ: {visible['episodes']} эпизодов\n")
+            for mode,item in visible['modes'].items():
+                view.insert('end',f"{mode:16} исходная грядка {item['initial_patch_eaten']:.1%}   голод {item['listener_starved']:.1%}\n")
+            view.insert('end','Возможна подсказка движением других зайцев.\n\n')
+        if food_files:
+            food=load(food_path)
+            view.insert('end',f"ПОЛНОЕ ЗРЕНИЕ ЕДЫ: {food['episodes']} эпизодов\n")
+            for mode,item in food['modes'].items():
+                view.insert('end',f"{mode:16} исходная грядка {item['initial_patch_eaten']:.1%}   голод {item['listener_starved']:.1%}\n")
+            view.insert('end','Сообщения избыточны при прямой видимости еды.\n\n')
+        if packet_files:
+            packet=load(packet_path)
+            packet_samples=packet_path.with_suffix('.npz')
+            if not packet_samples.exists() and packet_path.name=='first_packet_eval.json':
+                packet_samples=packet_path.with_name('first_packet_eval_with_samples.npz')
+            packet_data=None
+            if packet_samples.exists():
+                import numpy as np
+                packet_data=np.load(packet_samples)
+            view.insert('end',f"ПЕРВЫЙ ПАКЕТ: подходящих эпизодов {packet['eligible']}; исходное минус вмешательство\n")
+            for variant,items in packet['comparisons'].items():
+                value=items['correct_side_action_probability']
+                if packet_data is not None:
+                    from prey_gap_packet_eval import packet_interval
+                    ids=np.flatnonzero(packet_data['eligible'])
+                    delta=packet_data['original.correct_side_action_probability'][ids]-packet_data[f'{variant}.correct_side_action_probability'][ids]
+                    value=packet_interval(delta,ids,len(packet_data['eligible']))
+                if value and value['ci95']:
+                    view.insert('end',f"{variant:16} правильный шаг {value['mean']:+.2%}   95% ДИ [{value['ci95'][0]:+.2%}; {value['ci95'][1]:+.2%}]\n")
+                food=items['target_food']
+                if packet_data is not None:
+                    delta=packet_data['original.target_food'][ids]-packet_data[f'{variant}.target_food'][ids]
+                    food=packet_interval(delta,ids,len(packet_data['eligible']))
+                if food and food['ci95']:
+                    view.insert('end',f"{'':16} еда {food['mean']:+.2%}   95% ДИ [{food['ci95'][0]:+.2%}; {food['ci95'][1]:+.2%}]\n")
+            if packet_data is not None:
+                packet_data.close()
+            view.insert('end','\n')
+        if files:
+            data=load(path)
+            view.insert('end',f"{data['episodes_per_mode']} эпизодов на режим • {data['checkpoint_world_steps']:,} шагов\n")
+            for mode,report in data['modes'].items():
+                view.insert('end','\n'+mode.upper()+'\n')
+                for metric,value in report['task'].items():
+                    view.insert('end',f"{metric:40} {value}\n")
+            view.insert('end','\nИзменение вероятности сближения при включении сообщения\n')
+            for name,item in data.get('paired',{}).items():
+                if item['count']:
+                    view.insert('end',f"{name:38} {item['approach_deleted']['mean']:+.3%}   n={item['count']}\n")
         view.configure(state='disabled')
 
     def close(self):

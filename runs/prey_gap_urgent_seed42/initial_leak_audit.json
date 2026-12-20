@@ -1,0 +1,14 @@
+{
+  "pairs": 128,
+  "horizon": 5,
+  "seed": 1729,
+  "physical_mismatch_before_food_visible": 0,
+  "fraction_physical_mismatch": 0.0,
+  "food_visible_before_mismatch": 1,
+  "neither_by_horizon": 127,
+  "first_mismatch_ticks": [],
+  "mismatch_channels_wall_food_prey_predator": [],
+  "interpretation": "Matched random policy draws and initial listener observations; a mismatch reveals potential physical information, not that it was used. Fixed templates; no conclusion about other maps.",
+  "checkpoint": "runs\\prey_gap_urgent_seed42\\checkpoints\\initial.pt",
+  "world_steps": 0
+}
