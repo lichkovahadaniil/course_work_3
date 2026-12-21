@@ -1,0 +1,21 @@
+{
+  "settings": {
+    "seed": 2843,
+    "wolf": "runs\\wolf_lure_v2_93\\wolf.pt",
+    "hares": [
+      "runs/hare_calls_v3_42/hares.pt",
+      "runs/hare_calls_v3_37/hares.pt",
+      "runs/hare_calls_v3_7/hares.pt",
+      "runs/hare_calls_v3_11/hares.pt",
+      "runs/hare_calls_v3_23/hares.pt",
+      "runs/hare_calls_v3_53/hares.pt"
+    ],
+    "batch": 4096
+  },
+  "torch": "2.9.1+cu128",
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "seconds": 7.37199250003323,
+  "result": {
+    "exact": true
+  }
+}

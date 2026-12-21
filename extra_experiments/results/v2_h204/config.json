@@ -1,0 +1,21 @@
+{
+  "settings": {
+    "seed": 204,
+    "checkpoint": "extra_experiments\\checkpoints\\v2_h204\\hares.pt",
+    "V": 2,
+    "batch": 2048,
+    "updates": 100,
+    "penalty": 0.005,
+    "warmup": 25,
+    "lr": [
+      0.015,
+      0.08
+    ],
+    "entropy": 0.003,
+    "epochs": 3
+  },
+  "torch": "2.9.1+cu128",
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "seconds": 7.743270299979486,
+  "result": null
+}

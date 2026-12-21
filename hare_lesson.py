@@ -10,11 +10,11 @@ HORIZON = 8
 
 class HarePolicy(nn.Module):
     """Shared local policy. Rotation symmetry ties the four movement directions."""
-    def __init__(self):
+    def __init__(self, symbols=3):
         super().__init__()
-        self.sender = nn.Sequential(nn.Linear(2, 16), nn.Tanh(), nn.Linear(16, 3))
+        self.sender = nn.Sequential(nn.Linear(2, 16), nn.Tanh(), nn.Linear(16, symbols))
         # Relative preference for each visual cue and each audible symbol.
-        self.weights = nn.Parameter(torch.randn(5) * .15)
+        self.weights = nn.Parameter(torch.randn(2 + symbols) * .15)
         self.rest = nn.Parameter(torch.zeros(()))
 
     def forward(self, features):
@@ -23,9 +23,9 @@ class HarePolicy(nn.Module):
 
 
 class Lesson(BatchedPredatorPreyEnv):
-    def __init__(self, batch, seed, device, holdout=False):
+    def __init__(self, batch, seed, device, holdout=False, symbols=3):
         super().__init__(EnvConfig(version=2, batch_size=batch, grid_size=21,
-            n_prey=2, n_pred=1, n_food_patches=1, symbols=3, max_messages=2,
+            n_prey=2, n_pred=1, n_food_patches=1, symbols=symbols, max_messages=2,
             prey_vision=2, sound_radius=8., device=device, seed=seed))
         self.holdout = holdout
         self.axes = self._moves.float()
@@ -76,10 +76,11 @@ class Lesson(BatchedPredatorPreyEnv):
         logits = policy.sender(cue)
         sent = choose(logits, random_actions)
         delivered = sent
+        k = self.config.symbols
         if mode == 'muted':
             delivered = torch.zeros_like(sent)
         elif mode == 'swapped':
-            delivered = (3 - sent) % 3
+            delivered = torch.where(sent > 0, sent % (k - 1) + 1, sent)
         elif mode == 'shuffled':
             delivered = sent.roll(1)
         elif mode != 'normal':
@@ -88,8 +89,8 @@ class Lesson(BatchedPredatorPreyEnv):
         msg = idle.clone()
         msg[:, 0] = delivered
         obs = self.step(idle, msg)[0].prey
-        packet = obs.messages[:, 1, 0, :3]
-        source = self.positions[:, 1] + (obs.messages[:, 1, 0, 3:5] *
+        packet = obs.messages[:, 1, 0, :k]
+        source = self.positions[:, 1] + (obs.messages[:, 1, 0, k:k+2] *
                                           self.config.sound_radius).round().long()
         alive = torch.ones_like(self.danger)
         ate = ~alive

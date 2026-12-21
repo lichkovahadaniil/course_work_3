@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "seed": 105,
+    "checkpoint": "extra_experiments\\checkpoints\\s1_w105\\wolf.pt",
+    "hares": [
+      "runs/hare_calls_v3_42/hares.pt",
+      "runs/hare_calls_v3_37/hares.pt"
+    ],
+    "batch": 1024,
+    "updates": 48,
+    "horizon": 8,
+    "lr": 0.05,
+    "entropy": 0.005
+  },
+  "torch": "2.9.1+cu128",
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "seconds": 23.025407299981453,
+  "result": null
+}

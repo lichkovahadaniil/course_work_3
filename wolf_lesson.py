@@ -62,11 +62,11 @@ class Ambush(Lesson):
         obs = self.step(idle, msg)[0]
         # Read through the actual sound channel, without sender identity.
         heard = obs.prey.messages[:, 1].sum(1)
-        source = self.positions[:, 1] + (heard[:, 3:5] * self.config.sound_radius).round().long()
+        source = self.positions[:, 1] + (heard[:, -3:-1] * self.config.sound_radius).round().long()
         caught = torch.zeros_like(action, dtype=torch.bool)
         self.crossed = torch.zeros_like(caught)
         for t in range(HORIZON):
-            x = self.features(obs.prey, heard[:, :3], source)
+            x = self.features(obs.prey, heard[:, :-3], source)
             move = idle.clone()
             move[:, 1] = choose(hare(x), True)
             if t == 0:

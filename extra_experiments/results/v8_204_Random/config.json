@@ -1,0 +1,27 @@
+{
+  "settings": {
+    "V": 8,
+    "hare": 204,
+    "checkpoint": "extra_experiments\\checkpoints\\v8_h204\\hares.pt",
+    "familiar": false,
+    "food": 2,
+    "alarm": 4,
+    "oracle": 2,
+    "hunts": 30,
+    "series": 4096,
+    "worlds": 1024,
+    "steps": 300,
+    "map_seed": 3571,
+    "hunt_seed": 2843,
+    "rng_offset": 12001,
+    "strategy": "Random",
+    "wolf": null
+  },
+  "torch": "2.9.1+cu128",
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "seconds": 4.552995000034571,
+  "result": [
+    0.314453125,
+    10.3671875
+  ]
+}

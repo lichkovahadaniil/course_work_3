@@ -100,8 +100,8 @@ class EnvConfig:
         if self.version == 2:
             if min(self.hp,self.damage,self.wolf_limit,self.invite_window,self.prey_vision,self.pred_vision)<1 or min(self.satiety,self.increment,self.invite_radius)<0:
                 raise ValueError('Invalid hunger, vision or invitation settings')
-            if not 3 <= self.symbols <= 8 or self.max_messages != self.n_agents-1:
-                raise ValueError('Use 3..8 symbols and one slot per other agent')
+            if not 3 <= self.symbols <= 9 or self.max_messages != self.n_agents-1:
+                raise ValueError('Use 3..9 symbols and one slot per other agent')
         elif self.symbols != 8:
             raise ValueError('Version 1 requires eight symbols')
         if self.batch_size < 1 or self.n_prey < 2 or self.n_pred < (1 if self.version==1 else 0):

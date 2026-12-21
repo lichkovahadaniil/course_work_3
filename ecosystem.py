@@ -22,15 +22,15 @@ def nearest(vision, offsets):
 class Ecosystem:
     """One step per tick. All worlds share weights, never individual memories."""
     def __init__(self, batch=1, seed=42, hare_seed=42, device='cpu',
-                 steps=300, hares=6, wolves=1, patches=2, wolf_path=WOLF):
+                 steps=300, hares=6, wolves=1, patches=2, wolf_path=WOLF, hare=None):
         if wolves < 1:
             raise ValueError('Expected at least one wolf')
-        self.cfg = EnvConfig(version=2, symbols=3, grid_size=15, n_prey=hares,
+        self.cfg = EnvConfig(version=2, symbols=3 if hare is None else hare.weights.numel()-2, grid_size=15, n_prey=hares,
             n_pred=wolves, n_food_patches=patches, max_messages=hares+wolves-1,
             batch_size=batch, seed=seed, device=device, prey_vision=2,
             sound_radius=8., max_steps=steps, wolf_limit=60)
         self.env = BatchedPredatorPreyEnv(self.cfg, trace_messages=True)
-        self.hare = load_hare(hare_seed, device)
+        self.hare = load_hare(hare_seed, device) if hare is None else hare
         self.wolf = WolfCaller().to(device)
         state = torch.load(wolf_path, map_location=device, weights_only=True)
         self.wolf.load_state_dict(state['policy'])
@@ -45,12 +45,12 @@ class Ecosystem:
         c = self.cfg
         def zeros(n, *shape):
             return torch.zeros(c.batch_size, n, *shape, device=c.device, dtype=torch.long)
-        self.history = zeros(c.n_pred, 3, 2)
+        self.history = zeros(c.n_pred, c.symbols, 2)
         self.phase = zeros(c.n_pred)
         self.choice = zeros(c.n_pred)
         self.cooldown = zeros(c.n_prey)
         self.source = zeros(c.n_prey, 2)
-        self.sound = zeros(c.n_prey, 3).float()
+        self.sound = zeros(c.n_prey, c.symbols).float()
         self.ttl = zeros(c.n_prey)
         self.sender = zeros(c.n_prey) - 1  # instrumentation only
         self.context = zeros(c.n_agents)
@@ -73,13 +73,13 @@ class Ecosystem:
     def receive(self):
         obs = self.obs.prey
         valid = obs.msg_mask
-        slot = obs.messages[..., 5].masked_fill(~valid, torch.inf).argmin(-1, keepdim=True)
-        packet = obs.messages.gather(2, slot[..., None].expand(-1, -1, -1, 6)).squeeze(2)
+        slot = obs.messages[..., -1].masked_fill(~valid, torch.inf).argmin(-1, keepdim=True)
+        packet = obs.messages.gather(2, slot[..., None].expand(-1, -1, -1, self.cfg.symbols+3)).squeeze(2)
         new = valid.any(-1)
         pos = self.env.positions[:, :self.cfg.n_prey]
-        origin = pos + (packet[..., 3:5] * self.cfg.sound_radius).round().long()
+        origin = pos + (packet[..., -3:-1] * self.cfg.sound_radius).round().long()
         self.source = torch.where(new[..., None], origin, self.source)
-        self.sound = torch.where(new[..., None], packet[..., :3], self.sound)
+        self.sound = torch.where(new[..., None], packet[..., :-3], self.sound)
         self.ttl = torch.where(new, WINDOW, self.ttl)
         # Metadata is kept separate from features and movement decisions.
         sender = self.env.message_senders[:, :self.cfg.n_prey].gather(2, slot).squeeze(2)
@@ -111,6 +111,9 @@ class Ecosystem:
         move = self.choose(scores.masked_fill(outside, -torch.inf))
         return move, msg, invite, threat, food, hungry
 
+    def wolf_action(self):
+        return self.choose(self.wolf(self.history))
+
     def predators(self):
         e = self.env
         view = self.obs.predator.vision
@@ -122,7 +125,7 @@ class Ecosystem:
         k = self.cfg.prey_vision
         local_food = view[:, :, 1, r-k:r+k+1, r-k:r+k+1].any((-2, -1))
         start = ready & (delta.abs().amax(-1) > k) & ~local_food
-        self.choice = torch.where(start, self.choose(self.wolf(self.history)), self.choice)
+        self.choice = torch.where(start, self.wolf_action(), self.choice)
         msg = self.choice * start
         patrol = self.choose(torch.zeros(*distance.shape, 4, device=e.device)) + 1
         move = torch.where(distance > 0, (delta.float() @ self.axes.T).argmax(-1), patrol)

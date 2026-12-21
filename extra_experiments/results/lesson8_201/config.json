@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "seed": 7851,
+    "checkpoint": "extra_experiments\\checkpoints\\v8_h201\\hares.pt",
+    "batch": 8192,
+    "per_context": 2048,
+    "distances": [
+      6,
+      7
+    ]
+  },
+  "torch": "2.9.1+cu128",
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "seconds": 0.5141804999439046,
+  "result": [
+    5,
+    2
+  ]
+}
