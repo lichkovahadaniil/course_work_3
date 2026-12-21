@@ -1,0 +1,165 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Зайцы и волк · Сигналы на поляне</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101e1e;color:#f4f4e9;font:15px/1.4 "Segoe UI",sans-serif;--lime:#d6f887;--line:#354843;--muted:#b0c1b9}
+button,select,input{font:inherit;color:inherit;cursor:pointer}button,select{border:1px solid var(--line);border-radius:9px;background:#203330;padding:8px 13px;font-weight:550}button:hover,select:hover{border-color:var(--lime)}button:disabled{opacity:.55;cursor:wait}
+.selected,#play{color:#14211b;background:var(--lime);border-color:var(--lime)}
+header,main{max-width:1180px;margin:auto;padding:0 24px}header,.row,nav,.stats,.tools{display:flex;align-items:center;gap:10px}header{height:76px;border-bottom:1px solid var(--line);justify-content:space-between}h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.6px}h2{font-size:20px;letter-spacing:-.3px}.brand{color:var(--lime);font-size:25px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:36px;padding-top:20px;padding-bottom:16px}
+section{width:min(100%,calc(100vh - 187px));min-width:min(100%,440px);justify-self:center}
+#map{width:100%;display:block;background:#b3ce92;border-radius:15px}
+.tools{margin-top:11px}#play{min-width:48px}#seek{min-width:40px;flex:1;accent-color:var(--lime)}#clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+aside{display:flex;flex-direction:column;gap:16px}small,.sub{color:var(--muted);font-size:14px}
+.label{font-size:12px;letter-spacing:1.5px;color:var(--muted);font-weight:650;text-transform:uppercase}
+#chapters{display:grid;gap:7px;margin-top:10px}#chapters button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px}#chapters small{margin-left:auto}#chapters .on{border-color:var(--lime);background:#2a4034}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%}
+#readout{background:#1a2e2b;border-radius:12px;padding:16px;min-height:124px;border-left:4px solid var(--lime)}
+#caption{margin-top:6px;color:#d6e2d9;line-height:1.5}
+.stats{justify-content:space-between;margin-top:6px}.stats b{display:block;font-size:25px}.stats small{font-size:13px}
+.group{padding-top:14px;border-top:1px solid var(--line)}.legend{display:flex;align-items:center;gap:6px;margin:8px 0;flex-wrap:wrap}
+.key{color:#13201d;font-size:13px;font-weight:700;border-radius:5px;display:inline-block;padding:2px 7px;margin-left:4px}
+label{display:inline-flex;gap:4px;align-items:center}input{accent-color:var(--lime)}[hidden]{display:none!important}
+#config{display:grid;gap:10px}#config select{width:100%}dialog{max-width:min(680px,94vw);background:#1b302e;color:white;border:1px solid var(--line);border-radius:18px;padding:25px}dialog::backdrop{background:#04100fbb}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{padding:12px 6px;border-bottom:1px solid #48605b;text-align:right}td:first-child,th:first-child{text-align:left}
+@media(max-height:790px){aside{gap:10px}header{height:60px}main{padding-top:12px}.group{padding-top:9px}#readout{min-height:100px;padding:10px}#chapters button{padding:7px 12px}section{width:min(100%,calc(100vh - 155px))}}
+@media(max-width:900px){main{grid-template-columns:1fr;gap:16px}header{height:auto;padding:14px;flex-wrap:wrap}main{padding:14px}aside{max-width:650px;width:100%;justify-self:center}nav{flex-wrap:wrap}button,select{padding:7px}h1{font-size:20px}.tools{gap:5px}#clock{font-size:13px}}
+</style>
+<header><div class="row"><b class="brand">◈</b><h1>Зайцы и волк</h1></div><nav><button id="replay" class="selected">Повтор</button><button id="live" hidden>Симуляция</button><button id="results">Результаты</button><button id="full" title="Полный экран">⛶</button></nav></header>
+<main><section>
+<svg id="map" viewBox="0 0 750 750" xmlns="http://www.w3.org/2000/svg" aria-label="Поле 15 на 15 клеток">
+<defs>
+<pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path fill="#bcd59e" d="M0 0h50v50H0zM50 50h50v50H50z"/><path d="M0 0H100V100H0Z M50 0V100M0 50H100" fill="none" stroke="#739361" stroke-opacity=".23"/></pattern>
+<g id="hare" stroke="#303b34" stroke-width="2.4" stroke-linejoin="round">
+<path fill="#fff9e9" d="M-10-7Q-20-28-10-22Q-5-21-2-10H2Q6-27 12-22Q17-19 10-6C24 12 10 17 0 17S-23 11-10-7Z"/>
+<path stroke="#ed9687" stroke-width="3" stroke-linecap="round" d="M-10-18l3 8M10-18L7-10"/>
+<path d="M-7 1v3M7 1v3M-2 7h4L0 9Z" stroke-linecap="round"/></g>
+<g id="wolf" stroke="#152932" stroke-width="2.5" stroke-linejoin="round">
+<path fill="#485866" d="M-17-4L-20-22L-5-13H5L20-22L17-4L22 6L0 21L-22 6Z"/>
+<path fill="#d6ded6" stroke="none" d="M-18 3L-7 6L0 0L7 6L18 3L0 19Z"/>
+<path d="M-12-4L-5 0M12-4L5 0M-4 9H4L0 13Z" stroke="#ffbe60" stroke-width="3"/><path d="M-4 9H4L0 13Z"/></g>
+<g id="carrot" transform="rotate(34)"><path d="M0-6L-6-16M0-6L6-17M0-6V-19" stroke="#276743" stroke-linecap="round" stroke-width="5"/><path d="M-9-4Q0-12 9-4Q8 7 0 18Q-7 9-9-4" fill="#ff902e" stroke="#83421e" stroke-width="2"/><path d="M-8 0h6M7 4H2" stroke="#bd551e" stroke-width="2"/></g>
+</defs>
+<rect width="750" height="750" fill="url(#grid)"/><g id="land"></g><g id="scene"></g></svg>
+<div class="tools"><button id="prev" title="На ход назад">◀</button><button id="play" aria-label="Пуск или пауза">▶</button><button id="next" title="На ход вперёд">▶│</button><input id="seek" type="range" min="0" max="599" aria-label="Ход"><span id="clock"></span><select id="speed" aria-label="Скорость"><option value="1400">½×</option><option value="700" selected>1×</option><option value="350">2×</option><option value="100">7×</option></select></div>
+</section><aside>
+<div id="guide"><div class="label">Три эпизода</div><div id="chapters"></div></div>
+<div hidden id="config"><div class="label">Условия симуляции</div>
+<select id="model"><option value="42">Модель 42 · еда = 1</option><option value="37">Модель 37 · еда = 2</option></select>
+<select id="mode"><option value="normal">Обычная связь</option><option value="no_hares">Зайцы молчат</option><option value="no_wolf">Волк молчит</option><option value="mute">Все молчат</option><option value="swap_hares">Подмена кодов зайцев</option><option value="random_wolf">Случайный код волка</option></select>
+<div class="row"><button id="reset">Сначала</button><button id="newmap">Новая карта</button><small id="seed"></small></div><small id="memory"></small></div>
+<div id="readout"><h2 id="heading"></h2><p id="caption"></p></div>
+<div class="group"><div class="label">Итоги к концу хода</div><div class="stats" id="stats"></div></div>
+<div class="group"><div class="label">Язык зайцев</div><div class="legend" id="codes"></div>
+<p class="sub">Пунктир ведёт от места передачи к слушателю. Заяц слышит код и направление, но не знает, кто подал сигнал.</p></div>
+<div class="row"><label><input id="lines" checked type="checkbox">Связи</label><label><input id="numbers" checked type="checkbox">Номера</label><label><input id="radius" type="checkbox">Радиус слуха</label></div>
+<small id="hint"></small></aside></main>
+<dialog id="paper"><button id="close" style="float:right">Закрыть</button><h2>Что меняет один сигнал</h2><p>Модель 42 · исход за восемь ходов</p>
+<table><tr><th>Сигнал и исход</th><th>Получен</th><th>Удалён</th><th>Подмена</th></tr>
+<tr><td>Зов → питание</td><td>52,81%</td><td>32,35%</td><td>10,63%</td></tr>
+<tr><td>Тревога → поимка</td><td>0,74%</td><td>4,32%</td><td>12,65%</td></tr>
+<tr><td>Приманка → поимка</td><td>31,62%</td><td>2,94%</td><td>1,12%</td></tr></table>
+<p>Для каждого сигнала повторили одну ситуацию с тем же слушателем. В выборку попали 4 028 зовов, 4 031 предупреждение и 1 970 приманок. Это отдельный эксперимент, а не счётчики текущей карты.</p></dialog>
+<script>
+const recording=/*RECORDING*/[], server=/*SERVER*/false;
+const $=id=>document.getElementById(id), food='#176643',alarm='#a93732',lie='#693794';
+const viewId=Math.random().toString(36).slice(2);
+const chapters=[
+ [450,454,0,5,'Зов к еде',food,'Заяц №0 видит грядку и зовёт остальных кодом 1.','Заяц №5 идёт на зов, пока сам ещё не видит еду.','Заяц №5 поел на той же грядке, которую видел №0.'],
+ [11,19,5,3,'Предупреждение',alarm,'Заяц №5 видит волка. Сигнал 2 предупреждает об опасности.','Заяц №3 делает шаг от источника тревоги. Наблюдаем за ним восемь ходов.','Заяц №3 остался жив. Риск поимки проверен отдельно в разделе «Результаты».'],
+ [436,439,6,1,'Обман волка',lie,'Волк подаёт код 1. Рядом с ним нет еды, а заяц №1 его ещё не видит.','Заяц №1 идёт к волку на ложный зов. Для него это обычный сигнал еды.','Волк поймал зайца №1, который пошёл на ложный зов.']];
+let frames=recording,t=450,chapter=0,live=false,seed=91,busy=false,timer,playing=false,code=1;
+const xy=p=>p.map(v=>25+50*v), offsets=[[0,0],[0,-1],[0,1],[-1,0],[1,0]];
+const use=(id,x,y,k=1)=>'<use href="#'+id+'" transform="translate('+x+' '+y+') scale('+k+')"/>';
+const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+const text=(x,y,s,c='white')=>'<text x="'+x+'" y="'+(y+5)+'" fill="'+c+'" font-size="16" font-weight="750" text-anchor="middle">'+s+'</text>';
+for(let i=0;i<48;i++)$('land').innerHTML+='<path transform="translate('+(i*139%735+7)+' '+(i*257%735+7)+')" d="M-4-5L0 1L3-8M0 1L6-3" stroke="#789e66" opacity=".5" stroke-width="2" fill="none"/>';
+function draw(){
+ const f=frames[t],c=chapters[chapter],p=f.positions.map(xy),ev=f.events,pr=frames[t-1];
+ let s='',tags='';
+ const color=(i,m)=>i===6?lie:m===code?food:alarm;
+ for(const pt of f.food)s+=use('carrot',...xy(pt));
+ function line(a,b,col){s+='<path d="M'+a+' L'+b+'" stroke="'+col+'" stroke-width="4" stroke-dasharray="8 6" fill="none"/>'+circle(...a,6,col)}
+ if($('lines').checked&&pr)f.incoming.forEach((j,i)=>{if(j>=0&&(!c||i!==c[3]))line(xy(pr.positions[j]),p[i],color(j,pr.messages[j]))});
+ if(c){
+ const origin=xy(frames[c[0]].positions[c[2]]);
+ if($('lines').checked&&t===c[0]+1)line(origin,p[c[3]],c[5]);
+ const senderGone=frames.slice(c[0],t).some(x=>['caught','hunger'].some(k=>x.events[k]?.includes(c[2])));
+ for(let i of (senderGone?[c[3]]:[c[2],c[3]]))s+=circle(...p[i],25,c[5])+circle(...p[i],21,'#ffffffda');
+ for(let k=c[0];k<t;k++)s+=circle(...xy(frames[k].positions[c[3]]),4,c[5]);
+ }
+ f.messages.forEach((m,i)=>{if(!m)return;let [x,y]=p[i],col=color(i,m);
+ if($('radius').checked)s+=circle(x,y,400,col+'18')+'<circle cx="'+x+'" cy="'+y+'" r="400" stroke="'+col+'" fill="none"/>';
+ s+='<circle cx="'+x+'" cy="'+y+'" r="32" stroke="'+col+'" stroke-width="3" fill="none"/>';
+ x+=x>700?-22:22;y+=y<40?20:-21;tags+=circle(x,y,14,col)+text(x,y,m)});
+ p.forEach(([x,y],i)=>{
+ const same=p.map((a,j)=>a[0]===x&&a[1]===y?j:-1).filter(j=>j>=0);
+ let k=1;if(same.length>1){k=.67;const a=6.283*same.indexOf(i)/same.length;x+=12*Math.cos(a);y+=12*Math.sin(a)}
+ s+=use(i===6?'wolf':'hare',x,y,k);
+ if($('numbers').checked)s+=circle(x-13*k,y+12*k,10,'#182c29')+text(x-13*k,y+12*k,i);
+ });
+ for(const [key,col,mark] of [['food',food,'+'],['caught',lie,'×'],['hunger',alarm,'−']])
+ for(const i of ev[key]||[]){let [x,y]=xy(f.positions[i].map((v,j)=>v+offsets[f.moves[i]][j]));tags+=circle(x,y,13,col)+text(x,y,mark)}
+ $('scene').innerHTML=s+tags;
+ $('memory').textContent='Память волка · успехи / охоты до хода'+String.fromCharCode(10)+f.history[0].map(([lost,won],i)=>(i?'Код '+i:'Тишина')+'  '+won+'/'+(won+lost)).join('     ');
+ $('memory').style.whiteSpace='pre-wrap';
+ $('clock').textContent='Ход '+t;
+ $('seek').value=t;
+ $('heading').textContent=c?c[4]+' · '+(t===c[1]?'исход':t===c[0]?'сигнал':'реакция'):'Ход '+t;
+ $('readout').style.borderColor=c?c[5]:'#d6f887';
+ let notes=[];if(ev.caught_after_lure)notes.push('Успешная приманка');if(ev.ate_near_call)notes.push('Питание после зова');
+ for(const [key,title] of Object.entries({invitations:'Зов',warnings:'Тревога',lure:'Пошли на приманку',caught:'Пойманы',food:'Поели',hunger:'Голодная смерть'}))if(ev[key])notes.push(title+' №'+ev[key].join(', '));
+ if(f.messages[6])notes.push('Волк подал код '+f.messages[6]);
+ $('caption').textContent=c?c[t===c[0]?6:t===c[1]?8:7]:notes.join(' · ')||'Животные перемещаются по поляне.';
+ if(chapter===1&&t>=13&&t<19)$('caption').textContent='На ходу 13 волк поймал отправителя №5. Заяц №3 успел отойти. После гибели номер получает новый заяц.';
+ $('stats').innerHTML=['food','caught','hunger','caught_after_lure'].map((key,i)=>'<div><b>'+frames.slice(0,t+1).reduce((a,x)=>a+(x.events[key]?.length||0),0)+'</b><small>'+['Питание','Поимки','Голод','На приманку'][i]+'</small></div>').join('');
+ $('codes').innerHTML='<span class="key" style="background:#9cebb2">'+code+'</span> Еда <span class="key" style="background:#ffaaa2">'+(3-code)+'</span> Тревога <span class="key" style="background:#dbb6ff">6</span> Волк';
+ $('hint').textContent=(live?'Карта '+seed+' · '+$('mode').selectedOptions[0].text:'Запись · карта 91 · модель 42')+' · 600 ходов. Позиции до хода. + еда, × поимка, − голод.';
+ [...$('chapters').children].forEach((b,i)=>b.classList.toggle('on',i===chapter));
+}
+function pause(){clearTimeout(timer);playing=false;$('play').textContent='▶'}
+function schedule(){if(playing)timer=setTimeout(async()=>{await step();schedule()},+$('speed').value)}
+function toggle(){if(busy)return;if(playing)return pause();
+ if(chapter>=0&&t===chapters[chapter][1]){t=chapters[chapter][0];draw()}
+ if(t===599||t<0){if(live)return startLive();t=0;draw()}
+ playing=true;$('play').textContent='Ⅱ';schedule()}
+async function step(){
+ if(busy||t>=599)return pause();
+ if(live){
+ busy=true;const controls=['live','replay','reset','newmap','mode','model','next','play'];
+ controls.forEach(k=>$(k).disabled=true);
+ try{
+ if(t<0){$('heading').textContent='Симуляция';$('caption').textContent='Загрузка моделей…';}
+ let response=await fetch('/step',{method:'POST',body:JSON.stringify({view:viewId,seed,model:+$('model').value,mode:$('mode').value,tick:t+1})});
+ if(!response.ok)throw Error();
+ frames.push(await response.json());
+ }catch{pause();$('caption').textContent='Не удалось получить ход. Перезапустите Demo.cmd или откройте повтор.';return}
+ finally{busy=false;controls.forEach(k=>$(k).disabled=false)}
+ }
+ t++;if(chapter>=0&&t>chapters[chapter][1])chapter=-1;
+ draw();if(t===599||chapter>=0&&t===chapters[chapter][1])pause()
+}
+function view(isLive){
+ pause();live=isLive;$('config').hidden=!live;$('guide').hidden=live;
+ $('seek').disabled=$('prev').disabled=live;
+ $('live').classList.toggle('selected',live);$('replay').classList.toggle('selected',!live)
+}
+async function startLive(){if(busy)return;view(true);chapter=-1;code=+$('model').value===42?1:2;frames=[];t=-1;$('seed').textContent='Карта '+seed;await step();if(t===0&&!$('paper').open)toggle()}
+function jump(i){pause();chapter=i;t=chapters[i][0];draw()}
+function seek(x){if(live)return;pause();chapter=-1;t=Math.max(0,Math.min(599,x));draw()}
+chapters.forEach((c,i)=>{let b=document.createElement('button');b.innerHTML='<span class="dot" style="background:'+['#97e7b1','#ffa396','#d3a6ff'][i]+'"></span>'+c[4]+'<small>'+c[0]+'–'+c[1]+'</small>';b.onclick=()=>{jump(i);toggle()};$('chapters').append(b)});
+$('live').hidden=!server;$('live').onclick=startLive;
+$('replay').onclick=()=>{view(false);frames=recording;code=1;jump(0)};
+$('reset').onclick=startLive;$('newmap').onclick=()=>{seed=(seed+1)%1000000;startLive()};
+$('model').onchange=startLive;$('mode').onchange=()=>{if(t>=0)$('hint').textContent='Со следующего хода · '+$('mode').selectedOptions[0].text+'. Счётчики сохраняются. Для нового сравнения нажмите «Сначала».'};
+$('seek').oninput=e=>seek(+e.target.value);$('play').onclick=toggle;
+$('next').onclick=()=>{pause();step()};$('prev').onclick=()=>seek(t-1);
+for(const id of ['lines','numbers','radius'])$(id).onchange=()=>{if(t>=0)draw()};
+$('results').onclick=()=>{pause();$('paper').showModal()};$('close').onclick=()=>$('paper').close();
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onkeydown=e=>{if($('paper').open||busy||e.target.tagName==='SELECT')return;
+ if(e.code==='Space'){e.preventDefault();toggle()}
+ if(e.key==='ArrowRight'){e.preventDefault();$('next').click()}
+ if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}
+ if(!live&&['1','2','3'].includes(e.key))$('chapters').children[+e.key-1].click()};
+draw()
+</script></html>
+
