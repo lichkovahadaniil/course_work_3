@@ -1,2 +1,0 @@
-update,world_steps,elapsed_seconds,world_steps_per_second,peak_allocated_cuda_mib,message_entropy_coefficient,prey_reward,food_per_world_step,prey_starved,help,prey_active_msg_rate,prey_loss,prey_policy_loss,prey_value_loss,prey_move_entropy,prey_msg_entropy,prey_approx_kl,prey_grad_norm
-1,256,3.370548300037626,76.10885623874175,35.60107421875,0.02,-0.040260422974824905,0.07421875,0.078125,0.0078125,0.6835936307907104,1.0518293380737305,-0.001812441973015666,2.1833887100219727,1.6091325283050537,1.0980730056762695,0.0008614730322733521,0.9063777327537537

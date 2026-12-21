@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Зайцы и волк · Сигналы на поляне</title>
+<title>Хищник — жертва · Сигналы на поляне</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101e1e;color:#f4f4e9;font:15px/1.4 "Segoe UI",sans-serif;--lime:#d6f887;--line:#354843;--muted:#b0c1b9}
 button,select,input{font:inherit;color:inherit;cursor:pointer}button,select{border:1px solid var(--line);border-radius:9px;background:#203330;padding:8px 13px;font-weight:550}button:hover,select:hover{border-color:var(--lime)}button:disabled{opacity:.55;cursor:wait}
@@ -23,7 +23,7 @@ label{display:inline-flex;gap:4px;align-items:center}input{accent-color:var(--li
 @media(max-height:790px){aside{gap:10px}header{height:60px}main{padding-top:12px}.group{padding-top:9px}#readout{min-height:100px;padding:10px}#chapters button{padding:7px 12px}section{width:min(100%,calc(100vh - 155px))}}
 @media(max-width:900px){main{grid-template-columns:1fr;gap:16px}header{height:auto;padding:14px;flex-wrap:wrap}main{padding:14px}aside{max-width:650px;width:100%;justify-self:center}nav{flex-wrap:wrap}button,select{padding:7px}h1{font-size:20px}.tools{gap:5px}#clock{font-size:13px}}
 </style>
-<header><div class="row"><b class="brand">◈</b><h1>Зайцы и волк</h1></div><nav><button id="replay" class="selected">Повтор</button><button id="live" hidden>Симуляция</button><button id="results">Результаты</button><button id="full" title="Полный экран">⛶</button></nav></header>
+<header><div class="row"><b class="brand">◈</b><h1>Хищник — жертва</h1></div><nav><button id="replay" class="selected">Повтор</button><button id="live" hidden>Симуляция</button><button id="results">Результаты</button><button id="full" title="Полный экран">⛶</button></nav></header>
 <main><section>
 <svg id="map" viewBox="0 0 750 750" xmlns="http://www.w3.org/2000/svg" aria-label="Поле 15 на 15 клеток">
 <defs>
@@ -44,12 +44,12 @@ label{display:inline-flex;gap:4px;align-items:center}input{accent-color:var(--li
 <div id="guide"><div class="label">Три эпизода</div><div id="chapters"></div></div>
 <div hidden id="config"><div class="label">Условия симуляции</div>
 <select id="model"><option value="42">Модель 42 · еда = 1</option><option value="37">Модель 37 · еда = 2</option></select>
-<select id="mode"><option value="normal">Обычная связь</option><option value="no_hares">Зайцы молчат</option><option value="no_wolf">Волк молчит</option><option value="mute">Все молчат</option><option value="swap_hares">Подмена кодов зайцев</option><option value="random_wolf">Случайный код волка</option></select>
+<select id="mode"><option value="normal">Обычная связь</option><option value="no_hares">Жертвы молчат</option><option value="no_wolf">Хищник молчит</option><option value="mute">Все молчат</option><option value="swap_hares">Подмена кодов жертв</option><option value="random_wolf">Случайный код хищника</option></select>
 <div class="row"><button id="reset">Сначала</button><button id="newmap">Новая карта</button><small id="seed"></small></div><small id="memory"></small></div>
 <div id="readout"><h2 id="heading"></h2><p id="caption"></p></div>
 <div class="group"><div class="label">Итоги к концу хода</div><div class="stats" id="stats"></div></div>
-<div class="group"><div class="label">Язык зайцев</div><div class="legend" id="codes"></div>
-<p class="sub">Пунктир ведёт от места передачи к слушателю. Заяц слышит код и направление, но не знает, кто подал сигнал.</p></div>
+<div class="group"><div class="label">Язык жертв</div><div class="legend" id="codes"></div>
+<p class="sub">Пунктир ведёт от места передачи к слушателю. Жертва слышит код и направление, но не знает, кто подал сигнал.</p></div>
 <div class="row"><label><input id="lines" checked type="checkbox">Связи</label><label><input id="numbers" checked type="checkbox">Номера</label><label><input id="radius" type="checkbox">Радиус слуха</label></div>
 <small id="hint"></small></aside></main>
 <dialog id="paper"><button id="close" style="float:right">Закрыть</button><h2>Что меняет один сигнал</h2><p>Модель 42 · исход за восемь ходов</p>
@@ -63,9 +63,9 @@ const recording=[{"tick":0,"positions":[[6,10],[12,10],[9,2],[13,9],[13,4],[10,7
 const $=id=>document.getElementById(id), food='#176643',alarm='#a93732',lie='#693794';
 const viewId=Math.random().toString(36).slice(2);
 const chapters=[
- [450,454,0,5,'Зов к еде',food,'Заяц №0 видит грядку и зовёт остальных кодом 1.','Заяц №5 идёт на зов, пока сам ещё не видит еду.','Заяц №5 поел на той же грядке, которую видел №0.'],
- [11,19,5,3,'Предупреждение',alarm,'Заяц №5 видит волка. Сигнал 2 предупреждает об опасности.','Заяц №3 делает шаг от источника тревоги. Наблюдаем за ним восемь ходов.','Заяц №3 остался жив. Риск поимки проверен отдельно в разделе «Результаты».'],
- [436,439,6,1,'Обман волка',lie,'Волк подаёт код 1. Рядом с ним нет еды, а заяц №1 его ещё не видит.','Заяц №1 идёт к волку на ложный зов. Для него это обычный сигнал еды.','Волк поймал зайца №1, который пошёл на ложный зов.']];
+ [450,454,0,5,'Зов к еде',food,'Жертва №0 видит грядку и зовёт остальных кодом 1.','Жертва №5 идёт на зов, пока сама ещё не видит еду.','Жертва №5 поела на той же грядке, которую видела №0.'],
+ [11,19,5,3,'Предупреждение',alarm,'Жертва №5 видит хищника. Сигнал 2 предупреждает об опасности.','Жертва №3 делает шаг от источника тревоги. Наблюдаем за ней восемь ходов.','Жертва №3 осталась жива. Риск поимки проверен отдельно в разделе «Результаты».'],
+ [436,439,6,1,'Ложный зов',lie,'Хищник подаёт код 1. Рядом с ним нет еды, а жертва №1 его ещё не видит.','Жертва №1 идёт к хищнику на ложный зов. Для неё это обычный сигнал еды.','Хищник поймал жертву №1, которая пошла на ложный зов.']];
 let frames=recording,t=450,chapter=0,live=false,seed=91,busy=false,timer,playing=false,code=1;
 const xy=p=>p.map(v=>25+50*v), offsets=[[0,0],[0,-1],[0,1],[-1,0],[1,0]];
 const use=(id,x,y,k=1)=>'<use href="#'+id+'" transform="translate('+x+' '+y+') scale('+k+')"/>';
@@ -99,7 +99,7 @@ function draw(){
  for(const [key,col,mark] of [['food',food,'+'],['caught',lie,'×'],['hunger',alarm,'−']])
  for(const i of ev[key]||[]){let [x,y]=xy(f.positions[i].map((v,j)=>v+offsets[f.moves[i]][j]));tags+=circle(x,y,13,col)+text(x,y,mark)}
  $('scene').innerHTML=s+tags;
- $('memory').textContent='Память волка · успехи / охоты до хода'+String.fromCharCode(10)+f.history[0].map(([lost,won],i)=>(i?'Код '+i:'Тишина')+'  '+won+'/'+(won+lost)).join('     ');
+ $('memory').textContent='Память хищника · успехи / охоты до хода'+String.fromCharCode(10)+f.history[0].map(([lost,won],i)=>(i?'Код '+i:'Тишина')+'  '+won+'/'+(won+lost)).join('     ');
  $('memory').style.whiteSpace='pre-wrap';
  $('clock').textContent='Ход '+t;
  $('seek').value=t;
@@ -107,11 +107,11 @@ function draw(){
  $('readout').style.borderColor=c?c[5]:'#d6f887';
  let notes=[];if(ev.caught_after_lure)notes.push('Успешная приманка');if(ev.ate_near_call)notes.push('Питание после зова');
  for(const [key,title] of Object.entries({invitations:'Зов',warnings:'Тревога',lure:'Пошли на приманку',caught:'Пойманы',food:'Поели',hunger:'Голодная смерть'}))if(ev[key])notes.push(title+' №'+ev[key].join(', '));
- if(f.messages[6])notes.push('Волк подал код '+f.messages[6]);
+ if(f.messages[6])notes.push('Хищник подал код '+f.messages[6]);
  $('caption').textContent=c?c[t===c[0]?6:t===c[1]?8:7]:notes.join(' · ')||'Животные перемещаются по поляне.';
- if(chapter===1&&t>=13&&t<19)$('caption').textContent='На ходу 13 волк поймал отправителя №5. Заяц №3 успел отойти. После гибели номер получает новый заяц.';
+ if(chapter===1&&t>=13&&t<19)$('caption').textContent='На ходу 13 хищник поймал отправителя №5. Жертва №3 успела отойти. После гибели номер получает новая жертва.';
  $('stats').innerHTML=['food','caught','hunger','caught_after_lure'].map((key,i)=>'<div><b>'+frames.slice(0,t+1).reduce((a,x)=>a+(x.events[key]?.length||0),0)+'</b><small>'+['Питание','Поимки','Голод','На приманку'][i]+'</small></div>').join('');
- $('codes').innerHTML='<span class="key" style="background:#9cebb2">'+code+'</span> Еда <span class="key" style="background:#ffaaa2">'+(3-code)+'</span> Тревога <span class="key" style="background:#dbb6ff">6</span> Волк';
+ $('codes').innerHTML='<span class="key" style="background:#9cebb2">'+code+'</span> Еда <span class="key" style="background:#ffaaa2">'+(3-code)+'</span> Тревога <span class="key" style="background:#dbb6ff">6</span> Хищник';
  $('hint').textContent=(live?'Карта '+seed+' · '+$('mode').selectedOptions[0].text:'Запись · карта 91 · модель 42')+' · 600 ходов. Позиции до хода. + еда, × поимка, − голод.';
  [...$('chapters').children].forEach((b,i)=>b.classList.toggle('on',i===chapter));
 }

@@ -1,0 +1,79 @@
+{
+  "settings": {
+    "seed": 91,
+    "hare_seed": 42,
+    "batch": 1,
+    "device": "cpu",
+    "steps": 600
+  },
+  "food_code": 1,
+  "all_three": 1,
+  "totals": {
+    "invitations": 196,
+    "warnings": 161,
+    "hunts": 18,
+    "wolf_calls": 14,
+    "imitations": 9,
+    "food_step": 95,
+    "flee": 169,
+    "lure": 16,
+    "ate_near_call": 2,
+    "survived_warning": 36,
+    "caught_after_lure": 2,
+    "food": 80,
+    "caught": 29,
+    "hunger": 32,
+    "completed": 18,
+    "hunt_wins": 6
+  },
+  "per_world": {
+    "invitations": [
+      196
+    ],
+    "warnings": [
+      161
+    ],
+    "hunts": [
+      18
+    ],
+    "wolf_calls": [
+      14
+    ],
+    "imitations": [
+      9
+    ],
+    "food_step": [
+      95
+    ],
+    "flee": [
+      169
+    ],
+    "lure": [
+      16
+    ],
+    "ate_near_call": [
+      2
+    ],
+    "survived_warning": [
+      36
+    ],
+    "caught_after_lure": [
+      2
+    ],
+    "food": [
+      80
+    ],
+    "caught": [
+      29
+    ],
+    "hunger": [
+      32
+    ],
+    "completed": [
+      18
+    ],
+    "hunt_wins": [
+      6
+    ]
+  }
+}

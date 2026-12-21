@@ -475,25 +475,3 @@ class BatchedPredatorPreyEnv:
             self.owner = torch.where(new,sender,self.owner)
             self.ttl.masked_fill_(new,c.invite_window)
         return obs,reward,done,StepInfo(caught,catches,ate.long(),reset,starved,helped)
-
-
-def stage_actions(config, obs, move, msg):
-    """Scripted wolf pursues nearest visible prey, otherwise walks randomly."""
-    if config.version != 2:
-        return move, msg
-    n = config.n_prey
-    if config.stage == "chase":
-        r = config.pred_vision
-        side = 2*r+1
-        prey = obs.predator.vision[:,:,2].flatten(2).bool()
-        index = torch.arange(side*side,device=move.device)
-        cost = (index%side-r).abs() + (index//side-r).abs()
-        target = cost.expand_as(prey).masked_fill(~prey,side+1).argmin(-1)
-        dx, dy = target%side-r, target//side-r
-        pursue = torch.where(dx.abs()>dy.abs(),3+(dx>0).long(),1+(dy>0).long())
-        move[:,n:] = torch.where(prey.any(-1),pursue,torch.randint_like(target,1,5))
-    if config.stage in ("chase","listen"):
-        msg[:,n:] = 0
-    if config.muted:
-        msg.zero_()
-    return move,msg

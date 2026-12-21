@@ -1,9 +1,8 @@
-"""Environment and experiment defaults from SPECIFICATION.md."""
+"""Grid and communication settings."""
 
-from dataclasses import dataclass, replace, fields
+from dataclasses import dataclass, fields
 import math
-from itertools import product
-from typing import Iterator, Literal
+from typing import Literal
 
 
 ChannelMode = Literal["closed", "open"]
@@ -52,7 +51,6 @@ class EnvConfig:
     invite_window: int = 15
     stage: str = "joint"  # chase / listen / lure / joint
     muted: bool = False
-    hidden_size: int = 128
     message_geometry: str = 'exact'
     scenario: str = 'standard'
     exclude_zero_rotation: bool = False  # evaluation-only held-out orientations
@@ -76,8 +74,6 @@ class EnvConfig:
                 raise ValueError(f"{field.name} must be an integer")
         if self.version not in (1, 2) or self.stage not in ('chase','listen','lure','joint'):
             raise ValueError('Invalid version or stage')
-        if self.hidden_size<1:
-            raise ValueError('GRU hidden size must be positive')
         if self.message_geometry not in ('exact','bearing','none'):
             raise ValueError('Unknown message geometry')
         if self.scenario not in ('standard', 'information_gap', 'information_gap_blind', 'information_gap_blind_fixed',
@@ -124,54 +120,3 @@ class EnvConfig:
         blocked_cells = self.n_agents + 4 * (self.n_food_patches - 1)
         if (self.grid_size - 1) ** 2 <= 4 * blocked_cells:
             raise ValueError("Map is too small to guarantee free anchors for food respawns")
-
-
-@dataclass(frozen=True)
-class PPOConfig:
-    lr: float = 3e-4
-    gamma: float = 0.99
-    gae_lambda: float = 0.95
-    clip_eps: float = 0.2
-    rollout_steps: int = 128
-    sequence_length: int = 16
-    ppo_epochs: int = 4
-    minibatches: int = 4
-    ent_coef_move: float = 0.01
-    ent_coef_msg: float = 0.02
-    max_grad_norm: float = 0.5
-    value_coef: float = 0.5
-    use_attention: bool = True
-
-    def __post_init__(self) -> None:
-        for field in fields(self):
-            value=getattr(self,field.name)
-            if isinstance(value,float) and not math.isfinite(value):
-                raise ValueError(f"{field.name} must be finite")
-            if isinstance(field.default,int) and not isinstance(field.default,bool) and type(value) is not int:
-                raise ValueError(f"{field.name} must be an integer")
-        if self.lr<=0 or not 0<=self.gamma<=1 or not 0<=self.gae_lambda<=1 or not 0<self.clip_eps<1:
-            raise ValueError('Invalid learning rate, discount, GAE or clipping interval')
-        if min(self.ent_coef_move,self.ent_coef_msg,self.value_coef)<0 or self.max_grad_norm<=0:
-            raise ValueError('Loss coefficients must be nonnegative and gradient norm positive')
-        if min(self.rollout_steps, self.sequence_length, self.ppo_epochs, self.minibatches) < 1:
-            raise ValueError("Rollout, sequence, epoch and minibatch sizes must be positive")
-        if self.rollout_steps % self.sequence_length != 0:
-            raise ValueError("rollout_steps must be divisible by sequence_length")
-
-
-def experiment_presets() -> Iterator[tuple[EnvConfig, PPOConfig]]:
-    for channel, cost, attention in product(
-        ("closed", "open"), (0.0, 0.02, 0.1), (False, True)
-    ):
-        yield replace(EnvConfig(), channel_mode=channel, c_signal=cost), PPOConfig(
-            use_attention=attention
-        )
-
-
-def research(**overrides):
-    params = dict(version=2, symbols=3, n_pred=1, max_steps=600, seed=42,
-                  channel_mode="closed", stage="chase", prey_caught_penalty=-5.,
-                  prey_own_reward_weight=1.)
-    params.update(overrides)
-    params['max_messages'] = params.get('n_prey',6)+params['n_pred']-1
-    return EnvConfig(**params)

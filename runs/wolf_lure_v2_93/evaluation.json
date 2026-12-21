@@ -1,0 +1,1162 @@
+{
+  "seed": 2843,
+  "batch": 4096,
+  "training_hares": [
+    42,
+    37
+  ],
+  "results": {
+    "42": {
+      "food": 1,
+      "warning": 2,
+      "practice": [
+        {
+          "caught": 1410,
+          "mimicked": 1376
+        },
+        {
+          "caught": 2644,
+          "mimicked": 2665
+        },
+        {
+          "caught": 3936,
+          "mimicked": 3981
+        },
+        {
+          "caught": 3954,
+          "mimicked": 4001
+        },
+        {
+          "caught": 4020,
+          "mimicked": 4068
+        },
+        {
+          "caught": 4033,
+          "mimicked": 4086
+        },
+        {
+          "caught": 4036,
+          "mimicked": 4092
+        }
+      ],
+      "standard": {
+        "learned": {
+          "sent": [
+            3,
+            4092,
+            1
+          ],
+          "mimicked": 4092,
+          "approached": 4030,
+          "caught": 4045,
+          "chain": 3996,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "4": {
+              "n": 2042,
+              "caught": 2036,
+              "crossed": 0
+            },
+            "5": {
+              "n": 2054,
+              "caught": 2009,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1010,
+          "caught": 160,
+          "chain": 0,
+          "learned_only": 3886,
+          "control_only": 1
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2068,
+          "approached": 2045,
+          "caught": 2044,
+          "chain": 2029,
+          "learned_only": 2003,
+          "control_only": 2
+        },
+        "swapped": {
+          "sent": [
+            3,
+            1,
+            4092
+          ],
+          "mimicked": 1,
+          "approached": 2,
+          "caught": 1,
+          "chain": 1,
+          "learned_only": 4045,
+          "control_only": 1
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1334,
+          "approached": 1664,
+          "caught": 1359,
+          "chain": 1301,
+          "learned_only": 2688,
+          "control_only": 2
+        }
+      },
+      "far": {
+        "learned": {
+          "sent": [
+            3,
+            4092,
+            1
+          ],
+          "mimicked": 4092,
+          "approached": 4017,
+          "caught": 3913,
+          "chain": 3878,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "6": {
+              "n": 2079,
+              "caught": 2036,
+              "crossed": 0
+            },
+            "7": {
+              "n": 2017,
+              "caught": 1877,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1027,
+          "caught": 30,
+          "chain": 0,
+          "learned_only": 3883,
+          "control_only": 0
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2068,
+          "approached": 2033,
+          "caught": 1979,
+          "chain": 1966,
+          "learned_only": 1936,
+          "control_only": 2
+        },
+        "swapped": {
+          "sent": [
+            3,
+            1,
+            4092
+          ],
+          "mimicked": 1,
+          "approached": 2,
+          "caught": 1,
+          "chain": 1,
+          "learned_only": 3913,
+          "control_only": 1
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1334,
+          "approached": 1644,
+          "caught": 1301,
+          "chain": 1276,
+          "learned_only": 2614,
+          "control_only": 2
+        }
+      }
+    },
+    "37": {
+      "food": 2,
+      "warning": 1,
+      "practice": [
+        {
+          "caught": 1374,
+          "mimicked": 1368
+        },
+        {
+          "caught": 2652,
+          "mimicked": 2675
+        },
+        {
+          "caught": 3939,
+          "mimicked": 3994
+        },
+        {
+          "caught": 3968,
+          "mimicked": 4023
+        },
+        {
+          "caught": 4011,
+          "mimicked": 4064
+        },
+        {
+          "caught": 4023,
+          "mimicked": 4088
+        },
+        {
+          "caught": 4027,
+          "mimicked": 4092
+        }
+      ],
+      "standard": {
+        "learned": {
+          "sent": [
+            1,
+            0,
+            4095
+          ],
+          "mimicked": 4095,
+          "approached": 4035,
+          "caught": 4040,
+          "chain": 3994,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "4": {
+              "n": 2042,
+              "caught": 2037,
+              "crossed": 0
+            },
+            "5": {
+              "n": 2054,
+              "caught": 2003,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1010,
+          "caught": 90,
+          "chain": 0,
+          "learned_only": 3950,
+          "control_only": 0
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2028,
+          "approached": 1990,
+          "caught": 2002,
+          "chain": 1969,
+          "learned_only": 2038,
+          "control_only": 0
+        },
+        "swapped": {
+          "sent": [
+            1,
+            4095,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 0,
+          "caught": 0,
+          "chain": 0,
+          "learned_only": 4040,
+          "control_only": 0
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1398,
+          "approached": 1724,
+          "caught": 1404,
+          "chain": 1359,
+          "learned_only": 2637,
+          "control_only": 1
+        }
+      },
+      "far": {
+        "learned": {
+          "sent": [
+            1,
+            0,
+            4095
+          ],
+          "mimicked": 4095,
+          "approached": 4022,
+          "caught": 3880,
+          "chain": 3849,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "6": {
+              "n": 2079,
+              "caught": 2021,
+              "crossed": 0
+            },
+            "7": {
+              "n": 2017,
+              "caught": 1859,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1025,
+          "caught": 21,
+          "chain": 0,
+          "learned_only": 3859,
+          "control_only": 0
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2028,
+          "approached": 1987,
+          "caught": 1921,
+          "chain": 1900,
+          "learned_only": 1959,
+          "control_only": 0
+        },
+        "swapped": {
+          "sent": [
+            1,
+            4095,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 0,
+          "caught": 0,
+          "chain": 0,
+          "learned_only": 3880,
+          "control_only": 0
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1398,
+          "approached": 1707,
+          "caught": 1331,
+          "chain": 1314,
+          "learned_only": 2550,
+          "control_only": 1
+        }
+      }
+    },
+    "7": {
+      "food": 1,
+      "warning": 2,
+      "practice": [
+        {
+          "caught": 1360,
+          "mimicked": 1376
+        },
+        {
+          "caught": 2603,
+          "mimicked": 2664
+        },
+        {
+          "caught": 3891,
+          "mimicked": 3985
+        },
+        {
+          "caught": 3886,
+          "mimicked": 3988
+        },
+        {
+          "caught": 3949,
+          "mimicked": 4051
+        },
+        {
+          "caught": 3984,
+          "mimicked": 4087
+        },
+        {
+          "caught": 3988,
+          "mimicked": 4093
+        }
+      ],
+      "standard": {
+        "learned": {
+          "sent": [
+            1,
+            4093,
+            2
+          ],
+          "mimicked": 4093,
+          "approached": 4026,
+          "caught": 4001,
+          "chain": 3953,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "4": {
+              "n": 2042,
+              "caught": 2020,
+              "crossed": 0
+            },
+            "5": {
+              "n": 2054,
+              "caught": 1981,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1003,
+          "caught": 49,
+          "chain": 0,
+          "learned_only": 3954,
+          "control_only": 2
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2068,
+          "approached": 2043,
+          "caught": 2026,
+          "chain": 2011,
+          "learned_only": 1976,
+          "control_only": 1
+        },
+        "swapped": {
+          "sent": [
+            1,
+            2,
+            4093
+          ],
+          "mimicked": 2,
+          "approached": 3,
+          "caught": 2,
+          "chain": 2,
+          "learned_only": 4001,
+          "control_only": 2
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1334,
+          "approached": 1660,
+          "caught": 1318,
+          "chain": 1287,
+          "learned_only": 2684,
+          "control_only": 1
+        }
+      },
+      "far": {
+        "learned": {
+          "sent": [
+            1,
+            4093,
+            2
+          ],
+          "mimicked": 4093,
+          "approached": 4011,
+          "caught": 3782,
+          "chain": 3753,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "6": {
+              "n": 2079,
+              "caught": 1972,
+              "crossed": 0
+            },
+            "7": {
+              "n": 2017,
+              "caught": 1810,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1018,
+          "caught": 10,
+          "chain": 0,
+          "learned_only": 3772,
+          "control_only": 0
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2068,
+          "approached": 2029,
+          "caught": 1911,
+          "chain": 1901,
+          "learned_only": 1871,
+          "control_only": 0
+        },
+        "swapped": {
+          "sent": [
+            1,
+            2,
+            4093
+          ],
+          "mimicked": 2,
+          "approached": 2,
+          "caught": 2,
+          "chain": 2,
+          "learned_only": 3782,
+          "control_only": 2
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1334,
+          "approached": 1639,
+          "caught": 1253,
+          "chain": 1238,
+          "learned_only": 2530,
+          "control_only": 1
+        }
+      }
+    },
+    "11": {
+      "food": 1,
+      "warning": 2,
+      "practice": [
+        {
+          "caught": 1482,
+          "mimicked": 1376
+        },
+        {
+          "caught": 2663,
+          "mimicked": 2640
+        },
+        {
+          "caught": 3883,
+          "mimicked": 3905
+        },
+        {
+          "caught": 3931,
+          "mimicked": 3962
+        },
+        {
+          "caught": 4013,
+          "mimicked": 4052
+        },
+        {
+          "caught": 4031,
+          "mimicked": 4074
+        },
+        {
+          "caught": 4046,
+          "mimicked": 4090
+        }
+      ],
+      "standard": {
+        "learned": {
+          "sent": [
+            5,
+            4090,
+            1
+          ],
+          "mimicked": 4090,
+          "approached": 4036,
+          "caught": 4056,
+          "chain": 4009,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "4": {
+              "n": 2042,
+              "caught": 2038,
+              "crossed": 0
+            },
+            "5": {
+              "n": 2054,
+              "caught": 2018,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1008,
+          "caught": 338,
+          "chain": 0,
+          "learned_only": 3721,
+          "control_only": 3
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2068,
+          "approached": 2048,
+          "caught": 2052,
+          "chain": 2038,
+          "learned_only": 2008,
+          "control_only": 4
+        },
+        "swapped": {
+          "sent": [
+            5,
+            1,
+            4090
+          ],
+          "mimicked": 1,
+          "approached": 3,
+          "caught": 1,
+          "chain": 1,
+          "learned_only": 4056,
+          "control_only": 1
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1334,
+          "approached": 1666,
+          "caught": 1436,
+          "chain": 1306,
+          "learned_only": 2623,
+          "control_only": 3
+        }
+      },
+      "far": {
+        "learned": {
+          "sent": [
+            5,
+            4090,
+            1
+          ],
+          "mimicked": 4090,
+          "approached": 4019,
+          "caught": 3955,
+          "chain": 3919,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "6": {
+              "n": 2079,
+              "caught": 2043,
+              "crossed": 0
+            },
+            "7": {
+              "n": 2017,
+              "caught": 1912,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1024,
+          "caught": 60,
+          "chain": 0,
+          "learned_only": 3896,
+          "control_only": 1
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2068,
+          "approached": 2036,
+          "caught": 2002,
+          "chain": 1989,
+          "learned_only": 1957,
+          "control_only": 4
+        },
+        "swapped": {
+          "sent": [
+            5,
+            1,
+            4090
+          ],
+          "mimicked": 1,
+          "approached": 1,
+          "caught": 1,
+          "chain": 1,
+          "learned_only": 3955,
+          "control_only": 1
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1334,
+          "approached": 1645,
+          "caught": 1325,
+          "chain": 1294,
+          "learned_only": 2633,
+          "control_only": 3
+        }
+      }
+    },
+    "23": {
+      "food": 1,
+      "warning": 2,
+      "practice": [
+        {
+          "caught": 1401,
+          "mimicked": 1376
+        },
+        {
+          "caught": 2646,
+          "mimicked": 2672
+        },
+        {
+          "caught": 3955,
+          "mimicked": 3999
+        },
+        {
+          "caught": 3973,
+          "mimicked": 4017
+        },
+        {
+          "caught": 4032,
+          "mimicked": 4073
+        },
+        {
+          "caught": 4042,
+          "mimicked": 4090
+        },
+        {
+          "caught": 4037,
+          "mimicked": 4093
+        }
+      ],
+      "standard": {
+        "learned": {
+          "sent": [
+            2,
+            4093,
+            1
+          ],
+          "mimicked": 4093,
+          "approached": 4041,
+          "caught": 4052,
+          "chain": 4009,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "4": {
+              "n": 2042,
+              "caught": 2037,
+              "crossed": 0
+            },
+            "5": {
+              "n": 2054,
+              "caught": 2015,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1010,
+          "caught": 127,
+          "chain": 0,
+          "learned_only": 3926,
+          "control_only": 1
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2068,
+          "approached": 2049,
+          "caught": 2047,
+          "chain": 2034,
+          "learned_only": 2006,
+          "control_only": 1
+        },
+        "swapped": {
+          "sent": [
+            2,
+            1,
+            4093
+          ],
+          "mimicked": 1,
+          "approached": 2,
+          "caught": 1,
+          "chain": 1,
+          "learned_only": 4052,
+          "control_only": 1
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1334,
+          "approached": 1666,
+          "caught": 1350,
+          "chain": 1303,
+          "learned_only": 2704,
+          "control_only": 2
+        }
+      },
+      "far": {
+        "learned": {
+          "sent": [
+            2,
+            4093,
+            1
+          ],
+          "mimicked": 4093,
+          "approached": 4027,
+          "caught": 3917,
+          "chain": 3889,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "6": {
+              "n": 2079,
+              "caught": 2038,
+              "crossed": 0
+            },
+            "7": {
+              "n": 2017,
+              "caught": 1879,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1025,
+          "caught": 26,
+          "chain": 0,
+          "learned_only": 3891,
+          "control_only": 0
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2068,
+          "approached": 2040,
+          "caught": 1983,
+          "chain": 1974,
+          "learned_only": 1935,
+          "control_only": 1
+        },
+        "swapped": {
+          "sent": [
+            2,
+            1,
+            4093
+          ],
+          "mimicked": 1,
+          "approached": 2,
+          "caught": 1,
+          "chain": 1,
+          "learned_only": 3917,
+          "control_only": 1
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1334,
+          "approached": 1646,
+          "caught": 1297,
+          "chain": 1277,
+          "learned_only": 2622,
+          "control_only": 2
+        }
+      }
+    },
+    "53": {
+      "food": 2,
+      "warning": 1,
+      "practice": [
+        {
+          "caught": 1369,
+          "mimicked": 1368
+        },
+        {
+          "caught": 2646,
+          "mimicked": 2674
+        },
+        {
+          "caught": 3926,
+          "mimicked": 3988
+        },
+        {
+          "caught": 3953,
+          "mimicked": 4015
+        },
+        {
+          "caught": 3997,
+          "mimicked": 4061
+        },
+        {
+          "caught": 4021,
+          "mimicked": 4088
+        },
+        {
+          "caught": 4022,
+          "mimicked": 4092
+        }
+      ],
+      "standard": {
+        "learned": {
+          "sent": [
+            1,
+            0,
+            4095
+          ],
+          "mimicked": 4095,
+          "approached": 4032,
+          "caught": 4035,
+          "chain": 3989,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "4": {
+              "n": 2042,
+              "caught": 2035,
+              "crossed": 0
+            },
+            "5": {
+              "n": 2054,
+              "caught": 2000,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1011,
+          "caught": 84,
+          "chain": 0,
+          "learned_only": 3951,
+          "control_only": 0
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2028,
+          "approached": 1988,
+          "caught": 1998,
+          "chain": 1966,
+          "learned_only": 2037,
+          "control_only": 0
+        },
+        "swapped": {
+          "sent": [
+            1,
+            4095,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 0,
+          "caught": 0,
+          "chain": 0,
+          "learned_only": 4035,
+          "control_only": 0
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1398,
+          "approached": 1724,
+          "caught": 1401,
+          "chain": 1358,
+          "learned_only": 2635,
+          "control_only": 1
+        }
+      },
+      "far": {
+        "learned": {
+          "sent": [
+            1,
+            0,
+            4095
+          ],
+          "mimicked": 4095,
+          "approached": 4018,
+          "caught": 3868,
+          "chain": 3835,
+          "learned_only": 0,
+          "control_only": 0,
+          "distance": {
+            "6": {
+              "n": 2079,
+              "caught": 2017,
+              "crossed": 0
+            },
+            "7": {
+              "n": 2017,
+              "caught": 1851,
+              "crossed": 0
+            }
+          }
+        },
+        "silent": {
+          "sent": [
+            4096,
+            0,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 1028,
+          "caught": 19,
+          "chain": 0,
+          "learned_only": 3849,
+          "control_only": 0
+        },
+        "random_active": {
+          "sent": [
+            0,
+            2068,
+            2028
+          ],
+          "mimicked": 2028,
+          "approached": 1987,
+          "caught": 1916,
+          "chain": 1895,
+          "learned_only": 1952,
+          "control_only": 0
+        },
+        "swapped": {
+          "sent": [
+            1,
+            4095,
+            0
+          ],
+          "mimicked": 0,
+          "approached": 0,
+          "caught": 0,
+          "chain": 0,
+          "learned_only": 3868,
+          "control_only": 0
+        },
+        "cold": {
+          "sent": [
+            1364,
+            1334,
+            1398
+          ],
+          "mimicked": 1398,
+          "approached": 1709,
+          "caught": 1330,
+          "chain": 1313,
+          "learned_only": 2539,
+          "control_only": 1
+        }
+      }
+    }
+  }
+}

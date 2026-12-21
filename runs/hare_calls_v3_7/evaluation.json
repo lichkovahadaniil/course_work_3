@@ -1,0 +1,234 @@
+{
+  "training_seed": 7,
+  "evaluation_seed": 1729,
+  "batch": 8192,
+  "updates": 100,
+  "standard": {
+    "normal": {
+      "food": {
+        "n": 4096,
+        "successes": 4090,
+        "rate": 0.99853515625,
+        "first_step": 0.97021484375,
+        "sent": [
+          0,
+          4095,
+          1
+        ],
+        "normal_only": 0,
+        "intervention_only": 0
+      },
+      "escape": {
+        "n": 4096,
+        "successes": 4092,
+        "rate": 0.9990234375,
+        "first_step": 0.976806640625,
+        "sent": [
+          0,
+          0,
+          4096
+        ],
+        "normal_only": 0,
+        "intervention_only": 0
+      }
+    },
+    "muted": {
+      "food": {
+        "n": 4096,
+        "successes": 605,
+        "rate": 0.147705078125,
+        "first_step": 0.241455078125,
+        "sent": [
+          0,
+          4095,
+          1
+        ],
+        "normal_only": 3486,
+        "intervention_only": 1
+      },
+      "escape": {
+        "n": 4096,
+        "successes": 773,
+        "rate": 0.188720703125,
+        "first_step": 0.2529296875,
+        "sent": [
+          0,
+          0,
+          4096
+        ],
+        "normal_only": 3319,
+        "intervention_only": 0
+      }
+    },
+    "swapped": {
+      "food": {
+        "n": 4096,
+        "successes": 1,
+        "rate": 0.000244140625,
+        "first_step": 0.000244140625,
+        "sent": [
+          0,
+          4095,
+          1
+        ],
+        "normal_only": 4090,
+        "intervention_only": 1
+      },
+      "escape": {
+        "n": 4096,
+        "successes": 0,
+        "rate": 0.0,
+        "first_step": 0.0,
+        "sent": [
+          0,
+          0,
+          4096
+        ],
+        "normal_only": 4092,
+        "intervention_only": 0
+      }
+    },
+    "shuffled": {
+      "food": {
+        "n": 4096,
+        "successes": 2089,
+        "rate": 0.510009765625,
+        "first_step": 0.493896484375,
+        "sent": [
+          0,
+          4095,
+          1
+        ],
+        "normal_only": 2002,
+        "intervention_only": 1
+      },
+      "escape": {
+        "n": 4096,
+        "successes": 2090,
+        "rate": 0.51025390625,
+        "first_step": 0.498779296875,
+        "sent": [
+          0,
+          0,
+          4096
+        ],
+        "normal_only": 2002,
+        "intervention_only": 0
+      }
+    }
+  },
+  "far": {
+    "normal": {
+      "food": {
+        "n": 4113,
+        "successes": 3815,
+        "rate": 0.9275467991828918,
+        "first_step": 0.9781181812286377,
+        "sent": [
+          0,
+          4113,
+          0
+        ],
+        "normal_only": 0,
+        "intervention_only": 0
+      },
+      "escape": {
+        "n": 4079,
+        "successes": 4079,
+        "rate": 1.0,
+        "first_step": 0.9821034669876099,
+        "sent": [
+          0,
+          0,
+          4079
+        ],
+        "normal_only": 0,
+        "intervention_only": 0
+      }
+    },
+    "muted": {
+      "food": {
+        "n": 4113,
+        "successes": 30,
+        "rate": 0.007293946109712124,
+        "first_step": 0.24483345448970795,
+        "sent": [
+          0,
+          4113,
+          0
+        ],
+        "normal_only": 3785,
+        "intervention_only": 0
+      },
+      "escape": {
+        "n": 4079,
+        "successes": 1965,
+        "rate": 0.4817357063293457,
+        "first_step": 0.2561902403831482,
+        "sent": [
+          0,
+          0,
+          4079
+        ],
+        "normal_only": 2114,
+        "intervention_only": 0
+      }
+    },
+    "swapped": {
+      "food": {
+        "n": 4113,
+        "successes": 0,
+        "rate": 0.0,
+        "first_step": 0.0,
+        "sent": [
+          0,
+          4113,
+          0
+        ],
+        "normal_only": 3815,
+        "intervention_only": 0
+      },
+      "escape": {
+        "n": 4079,
+        "successes": 0,
+        "rate": 0.0,
+        "first_step": 0.0004903162480331957,
+        "sent": [
+          0,
+          0,
+          4079
+        ],
+        "normal_only": 4079,
+        "intervention_only": 0
+      }
+    },
+    "shuffled": {
+      "food": {
+        "n": 4113,
+        "successes": 1897,
+        "rate": 0.46122053265571594,
+        "first_step": 0.49331387877464294,
+        "sent": [
+          0,
+          4113,
+          0
+        ],
+        "normal_only": 1918,
+        "intervention_only": 0
+      },
+      "escape": {
+        "n": 4079,
+        "successes": 2034,
+        "rate": 0.4986516237258911,
+        "first_step": 0.490316241979599,
+        "sent": [
+          0,
+          0,
+          4079
+        ],
+        "normal_only": 2045,
+        "intervention_only": 0
+      }
+    }
+  }
+}

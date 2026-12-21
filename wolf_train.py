@@ -1,9 +1,10 @@
 """Train a history-dependent bandit policy from real captures only."""
 import argparse
+import csv
 from pathlib import Path
 import torch
 
-from ppo import action_statistics
+from policy_math import action_statistics
 from hare_lesson import choose
 from wolf_lesson import Ambush, WolfCaller, load_hare
 
@@ -15,6 +16,7 @@ def train(folder, seed=93, batch=1024, updates=48, device='cuda'):
     env = Ambush(batch, seed, device)
     wolf = WolfCaller().to(device)
     optimizer = torch.optim.Adam(wolf.parameters(), lr=.05)
+    curve = [["cycle", "prey_model", *[f"hunt_{k+1}" for k in range(8)]]]
     for i in range(updates):
         history = torch.zeros(batch, 3, 2, device=device, dtype=torch.long)
         losses, rates = [], []
@@ -30,10 +32,14 @@ def train(folder, seed=93, batch=1024, updates=48, device='cuda'):
         optimizer.zero_grad()
         torch.stack(losses).mean().backward()
         optimizer.step()
+        curve.append([i+1, (42,37)[i % 2], *rates])
         if i % 8 == 0 or i + 1 == updates:
             print(i + 1, [round(r, 3) for r in rates], flush=True)
     torch.save(dict(policy=wolf.state_dict(), seed=seed, batch=batch, updates=updates,
                     hare_seeds=[42, 37]), folder / 'wolf.pt')
+
+    with (folder/'learning.csv').open('w', newline='', encoding='utf8') as out:
+        csv.writer(out).writerows(curve)
 
 
 if __name__ == '__main__':
